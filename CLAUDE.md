@@ -6,7 +6,7 @@ Guidance for Claude Code when working in this repository.
 
 A Shopify Hydrogen storefront (React + TypeScript) that reads product data from a
 Node.js + Express mock API. See [PLAN.md](PLAN.md) for the full plan and milestones.
-Status: milestones 1 (workspace), 2 (Hydrogen scaffold, using mock.shop data) and 3 (shared types) are done.
+Status: milestones 1 (workspace), 2 (Hydrogen scaffold, using mock.shop data), 3 (shared types) and 4 (mock API) are done.
 Follow the milestones in order.
 
 Notes:
@@ -19,7 +19,7 @@ Notes:
 ## Layout (npm workspaces)
 
 - `apps/storefront`: Hydrogen app (React Router v7, Vite, Tailwind)
-- `apps/api`: Express + TypeScript mock API on port 4000, serving JSON fixtures from `src/data/`
+- `apps/api`: Express + TypeScript mock API on port 4000, serving typed fixtures from `src/data/` (TypeScript, checked against the shared types)
 - `packages/types`: shared TS types (`Product`, `Collection`, `Money`, `Image`)
 
 ## Commands (once scaffolded)

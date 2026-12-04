@@ -1,0 +1,10 @@
+{
+  // The API runs TypeScript directly with `tsx` (no build step), so `tsc` is only
+  // used for type checking.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}

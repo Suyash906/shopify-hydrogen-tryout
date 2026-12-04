@@ -37,7 +37,7 @@ shopify-hydrogen-tryout/
 │       │   ├── index.ts                    # Express bootstrap, CORS, port 4000
 │       │   ├── routes/products.ts
 │       │   ├── routes/collections.ts
-│       │   └── data/                       # products.json, collections.json
+│       │   └── data/                       # products.ts, collections.ts (typed fixtures)
 │       └── tsconfig.json
 ├── packages/types/src/index.ts             # Product, Collection, Image, Money
 ├── package.json                            # workspaces + root scripts
@@ -63,7 +63,7 @@ later switch to real Shopify data small. Use placeholder image URLs (e.g. https:
 
 ```
 Browser → Hydrogen route loader (server side) → lib/api.ts
-        → fetch(MOCK_API_URL + /api/...) → Express mock API → data/*.json
+        → fetch(MOCK_API_URL + /api/...) → Express mock API → data/*.ts
 ```
 
 Hydrogen loaders run on the server, so the browser never calls the Node API directly.
@@ -75,7 +75,7 @@ Hydrogen loaders run on the server, so the browser never calls the Node API dire
 2. **Scaffold Hydrogen**: `npm create @shopify/hydrogen@latest` into `apps/storefront`
    (choose TypeScript, Tailwind, and "use mock.shop" so it runs with no Shopify store).
 3. **Shared types**: define `Product`, `Collection`, `Money`, `Image` in `packages/types`.
-4. **Mock API**: Express + TS app in `apps/api`, JSON fixtures (about 8 products and
+4. **Mock API**: Express + TS app in `apps/api`, typed TS fixtures (about 8 products and
    2 collections), the endpoints above, CORS on, port 4000.
 5. **Wire the storefront to the mock API**: `lib/api.ts` reads `MOCK_API_URL` from the
    env; loaders for home, product list and product detail call it.
