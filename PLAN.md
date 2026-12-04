@@ -79,7 +79,7 @@ Hydrogen loaders run on the server, so the browser never calls the Node API dire
    2 collections), the endpoints above, CORS on, port 4000.
 5. **Wire the storefront to the mock API**: `lib/api.server.ts` (the `.server` suffix keeps it out of the browser bundle) reads `MOCK_API_URL` from the
    env; loaders for home, product list and product detail call it.
-6. **UI**: Header/Layout, ProductCard grid, product detail page with variant selector,
+6. **UI** (done): Header/Layout, ProductCard grid, product detail page with variant selector,
    404 and error boundaries.
 7. **Dev scripts**: root `npm run dev` starts both apps with `concurrently`.
 8. **Tests**: Vitest + supertest for the API (done). Jest + Enzyme for the storefront in `apps/storefront/test/` (done for `lib/api.server.ts`, `lib/product-options.ts`, `Price`, `ProductCard`); extend as UI grows.

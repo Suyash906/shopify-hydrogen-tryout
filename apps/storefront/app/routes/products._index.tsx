@@ -5,6 +5,7 @@ import {useLoaderData} from 'react-router';
 import type {Route} from './+types/products._index';
 import {createApiClient} from '~/lib/api.server';
 import {ProductCard} from '~/components/ProductCard';
+import {RouteError} from '~/components/RouteError';
 
 /** Cards in the first rows load eagerly; the rest load as you scroll. */
 const EAGER_IMAGE_COUNT = 4;
@@ -45,4 +46,12 @@ export default function Products() {
       </div>
     </div>
   );
+}
+
+/**
+ * Rendered instead of the page when the loader throws (e.g. the API is down).
+ * Defined here, not left to the root boundary, so the header stays visible.
+ */
+export function ErrorBoundary({error}: Route.ErrorBoundaryProps) {
+  return <RouteError error={error} />;
 }

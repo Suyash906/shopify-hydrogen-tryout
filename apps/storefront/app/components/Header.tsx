@@ -1,3 +1,7 @@
+/**
+ * Component: site header with the store name, main navigation (built from the
+ * mock API's collections), and the account, search and cart controls.
+ */
 import {Suspense} from 'react';
 import {Await, NavLink, useAsyncValue} from 'react-router';
 import {
@@ -5,51 +9,54 @@ import {
   useAnalytics,
   useOptimisticCart,
 } from '@shopify/hydrogen';
-import type {HeaderQuery, CartApiQueryFragment} from 'storefrontapi.generated';
+import type {CartApiQueryFragment} from 'storefrontapi.generated';
 import {useAside} from '~/components/Aside';
+import {STORE_NAME, type NavItem} from '~/lib/navigation';
 
 interface HeaderProps {
-  header: HeaderQuery;
+  /** Main navigation links, from `buildNavItems`. */
+  navItems: NavItem[];
+  /** The cart (still Shopify's mock.shop cart until the cart milestone). */
   cart: Promise<CartApiQueryFragment | null>;
+  /** Whether a customer is signed in, resolved after the first render. */
   isLoggedIn: Promise<boolean>;
-  publicStoreDomain: string;
 }
 
 type Viewport = 'desktop' | 'mobile';
 
-export function Header({
-  header,
-  isLoggedIn,
-  cart,
-  publicStoreDomain,
-}: HeaderProps) {
-  const {shop, menu} = header;
+/**
+ * The site header.
+ *
+ * @param props.navItems - Links for the main navigation.
+ * @param props.cart - Pending cart, used for the item count.
+ * @param props.isLoggedIn - Pending sign-in state, for the "Account"/"Sign in" link.
+ */
+export function Header({navItems, isLoggedIn, cart}: HeaderProps) {
   return (
     <header className="header">
       <NavLink prefetch="intent" to="/" style={activeLinkStyle} end>
-        <strong>{shop.name}</strong>
+        <strong>{STORE_NAME}</strong>
       </NavLink>
-      <HeaderMenu
-        menu={menu}
-        viewport="desktop"
-        primaryDomainUrl={header.shop.primaryDomain.url}
-        publicStoreDomain={publicStoreDomain}
-      />
+      <HeaderMenu navItems={navItems} viewport="desktop" />
       <HeaderCtas isLoggedIn={isLoggedIn} cart={cart} />
     </header>
   );
 }
 
+/**
+ * The main navigation links. Rendered inline on desktop and inside the
+ * slide-out menu on mobile.
+ *
+ * @param props.navItems - Links to show.
+ * @param props.viewport - `"desktop"` or `"mobile"`; mobile adds a "Home" link
+ *   and closes the slide-out menu when a link is clicked.
+ */
 export function HeaderMenu({
-  menu,
-  primaryDomainUrl,
+  navItems,
   viewport,
-  publicStoreDomain,
 }: {
-  menu: HeaderProps['header']['menu'];
-  primaryDomainUrl: HeaderProps['header']['shop']['primaryDomain']['url'];
+  navItems: NavItem[];
   viewport: Viewport;
-  publicStoreDomain: HeaderProps['publicStoreDomain'];
 }) {
   const className = `header-menu-${viewport}`;
   const {close} = useAside();
@@ -67,34 +74,24 @@ export function HeaderMenu({
           Home
         </NavLink>
       )}
-      {(menu || FALLBACK_HEADER_MENU).items.map((item) => {
-        if (!item.url) return null;
-
-        // if the url is internal, we strip the domain
-        const url =
-          item.url.includes('myshopify.com') ||
-          item.url.includes(publicStoreDomain) ||
-          item.url.includes(primaryDomainUrl)
-            ? new URL(item.url).pathname
-            : item.url;
-        return (
-          <NavLink
-            className="header-menu-item"
-            end
-            key={item.id}
-            onClick={close}
-            prefetch="intent"
-            style={activeLinkStyle}
-            to={url}
-          >
-            {item.title}
-          </NavLink>
-        );
-      })}
+      {navItems.map((item) => (
+        <NavLink
+          className="header-menu-item"
+          end
+          key={item.url}
+          onClick={close}
+          prefetch="intent"
+          style={activeLinkStyle}
+          to={item.url}
+        >
+          {item.title}
+        </NavLink>
+      ))}
     </nav>
   );
 }
 
+/** Account, search and cart controls on the right of the header. */
 function HeaderCtas({
   isLoggedIn,
   cart,
@@ -115,6 +112,7 @@ function HeaderCtas({
   );
 }
 
+/** Hamburger button that opens the mobile menu (hidden on desktop by CSS). */
 function HeaderMenuMobileToggle() {
   const {open} = useAside();
   return (
@@ -127,6 +125,7 @@ function HeaderMenuMobileToggle() {
   );
 }
 
+/** Button that opens the search panel. */
 function SearchToggle() {
   const {open} = useAside();
   return (
@@ -136,6 +135,12 @@ function SearchToggle() {
   );
 }
 
+/**
+ * Cart link showing the item count. Opens the cart panel instead of
+ * navigating, and reports a `cart_viewed` analytics event.
+ *
+ * @param props.count - Number of items in the cart.
+ */
 function CartBadge({count}: {count: number}) {
   const {open} = useAside();
   const {publish, shop, cart, prevCart} = useAnalytics();
@@ -159,6 +164,7 @@ function CartBadge({count}: {count: number}) {
   );
 }
 
+/** Shows a 0 count until the cart Promise resolves, then the real count. */
 function CartToggle({cart}: Pick<HeaderProps, 'cart'>) {
   return (
     <Suspense fallback={<CartBadge count={0} />}>
@@ -169,54 +175,19 @@ function CartToggle({cart}: Pick<HeaderProps, 'cart'>) {
   );
 }
 
+/** Reads the resolved cart and applies pending (optimistic) cart changes. */
 function CartBanner() {
   const originalCart = useAsyncValue() as CartApiQueryFragment | null;
   const cart = useOptimisticCart(originalCart);
   return <CartBadge count={cart?.totalQuantity ?? 0} />;
 }
 
-const FALLBACK_HEADER_MENU = {
-  id: 'gid://shopify/Menu/199655587896',
-  items: [
-    {
-      id: 'gid://shopify/MenuItem/461609500728',
-      resourceId: null,
-      tags: [],
-      title: 'Collections',
-      type: 'HTTP',
-      url: '/collections',
-      items: [],
-    },
-    {
-      id: 'gid://shopify/MenuItem/461609533496',
-      resourceId: null,
-      tags: [],
-      title: 'Blog',
-      type: 'HTTP',
-      url: '/blogs/journal',
-      items: [],
-    },
-    {
-      id: 'gid://shopify/MenuItem/461609566264',
-      resourceId: null,
-      tags: [],
-      title: 'Policies',
-      type: 'HTTP',
-      url: '/policies',
-      items: [],
-    },
-    {
-      id: 'gid://shopify/MenuItem/461609599032',
-      resourceId: 'gid://shopify/Page/92591030328',
-      tags: [],
-      title: 'About',
-      type: 'PAGE',
-      url: '/pages/about',
-      items: [],
-    },
-  ],
-};
-
+/**
+ * Style for navigation links: bold when on that page, grey while it loads.
+ *
+ * @param state - Provided by `NavLink`.
+ * @returns Inline style object.
+ */
 function activeLinkStyle({
   isActive,
   isPending,

@@ -1,14 +1,16 @@
 /**
- * Component: a product tile (image, title, price) linking to the product page.
- * Used in every product grid.
+ * Component: a product tile (image, badge, title, price) linking to the
+ * product page. Used in every product grid.
  */
 import {Link} from 'react-router';
 import type {Product} from '@hydrogen-tryout/types';
+import {Badge, BADGE_LABELS, badgeFor} from '~/components/Badge';
 import {Price} from '~/components/Price';
 
 /**
  * Renders one product in a grid. Shows "From $X" when variants have
- * different prices, and "Sold out" when no variant is in stock.
+ * different prices, a "Sale" badge when any variant is discounted, and a
+ * "Sold out" badge when no variant is in stock.
  *
  * @param props.product - The product to show.
  * @param props.loading - Image loading strategy. Use `"eager"` for cards
@@ -26,6 +28,7 @@ export function ProductCard({
   // A product's sale price is shown on its first variant; enough for a card.
   const compareAtPrice = product.variants[0]?.compareAtPrice ?? null;
   const image = product.featuredImage;
+  const badge = badgeFor(product);
 
   return (
     // prefetch="intent" starts loading the product page's data on hover.
@@ -34,26 +37,25 @@ export function ProductCard({
       prefetch="intent"
       to={`/products/${product.handle}`}
     >
-      {image && (
-        <img
-          src={image.url}
-          alt={image.altText ?? product.title}
-          width={image.width}
-          height={image.height}
-          loading={loading}
-        />
-      )}
+      <div className="product-item-media">
+        {image && (
+          <img
+            src={image.url}
+            alt={image.altText ?? product.title}
+            width={image.width}
+            height={image.height}
+            loading={loading}
+          />
+        )}
+        {badge && <Badge tone={badge}>{BADGE_LABELS[badge]}</Badge>}
+      </div>
       <h4>{product.title}</h4>
       <small>
-        {product.availableForSale ? (
-          <Price
-            price={minVariantPrice}
-            compareAtPrice={compareAtPrice}
-            prefix={hasPriceRange ? 'From ' : undefined}
-          />
-        ) : (
-          'Sold out'
-        )}
+        <Price
+          price={minVariantPrice}
+          compareAtPrice={compareAtPrice}
+          prefix={hasPriceRange ? 'From ' : undefined}
+        />
       </small>
     </Link>
   );

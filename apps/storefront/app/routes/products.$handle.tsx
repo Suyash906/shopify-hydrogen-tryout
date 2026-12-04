@@ -1,24 +1,23 @@
 /**
  * Route: product detail page (`/products/:handle`), with data from the Node mock API.
  *
- * The selected variant is driven by URL search params (`?Size=M&Color=Black`).
- * Option buttons are plain links, so choosing an option re-runs the loader and
- * the server renders the matching price and stock state.
+ * The selected variant is driven by URL search params (`?Size=M&Color=Black`);
+ * see `ProductOptions`. The loader picks the matching variant on the server.
  */
-import {isRouteErrorResponse, Link, useLoaderData} from 'react-router';
-import type {Product, ProductVariant} from '@hydrogen-tryout/types';
+import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/products.$handle';
 import {createApiClient} from '~/lib/api.server';
-import {
-  optionSearch,
-  selectVariant,
-  variantAfterSwitch,
-} from '~/lib/product-options';
+import {selectVariant} from '~/lib/product-options';
+import {Badge, BADGE_LABELS, badgeFor} from '~/components/Badge';
 import {Price} from '~/components/Price';
+import {ProductGallery} from '~/components/ProductGallery';
+import {ProductOptions} from '~/components/ProductOptions';
+import {RouteError} from '~/components/RouteError';
 
 export const meta: Route.MetaFunction = ({data}) => {
   return [
     {title: `Hydrogen | ${data?.product.title ?? 'Product'}`},
+    {name: 'description', content: data?.product.description ?? ''},
     {rel: 'canonical', href: `/products/${data?.product.handle ?? ''}`},
   ];
 };
@@ -29,8 +28,8 @@ export const meta: Route.MetaFunction = ({data}) => {
  * @param args - React Router loader arguments: `params.handle` comes from the
  *   URL, and `context.env` holds `MOCK_API_URL`.
  * @returns The product and the selected variant.
- * @throws A 404 `Response` when no product has this handle; React Router turns
- *   it into the error boundary below with a "not found" message.
+ * @throws A 404 `Response` when no product has this handle; React Router then
+ *   renders `ErrorBoundary` below.
  */
 export async function loader({params, context, request}: Route.LoaderArgs) {
   const api = createApiClient(context.env.MOCK_API_URL);
@@ -50,141 +49,73 @@ export async function loader({params, context, request}: Route.LoaderArgs) {
 /** The product detail page component. */
 export default function ProductPage() {
   const {product, selectedVariant} = useLoaderData<typeof loader>();
-  const image = selectedVariant?.image ?? product.featuredImage;
+  const badge = badgeFor(product, selectedVariant);
+  // Put the variant's own image (e.g. a colourway) first when it has one.
+  const images = selectedVariant?.image
+    ? [
+        selectedVariant.image,
+        ...product.images.filter((i) => i.id !== selectedVariant.image?.id),
+      ]
+    : product.images;
 
   return (
     <div className="product">
-      <div className="product-image">
-        {image && (
-          <img
-            src={image.url}
-            alt={image.altText ?? product.title}
-            width={image.width}
-            height={image.height}
-          />
-        )}
-      </div>
+      <ProductGallery images={images} title={product.title} />
 
       <div className="product-main">
+        <nav className="breadcrumbs" aria-label="Breadcrumb">
+          <Link to="/products">All products</Link> / {product.title}
+        </nav>
+        <p className="product-vendor">{product.vendor}</p>
         <h1>{product.title}</h1>
-        <p>{product.vendor}</p>
 
         {selectedVariant && (
-          <Price
-            price={selectedVariant.price}
-            compareAtPrice={selectedVariant.compareAtPrice}
-          />
+          <div className="product-price-row">
+            <Price
+              price={selectedVariant.price}
+              compareAtPrice={selectedVariant.compareAtPrice}
+            />
+            {badge && <Badge tone={badge}>{BADGE_LABELS[badge]}</Badge>}
+          </div>
         )}
-        <br />
 
         {selectedVariant && (
           <ProductOptions product={product} selectedVariant={selectedVariant} />
         )}
 
-        {/* The cart is a later milestone; this only shows stock status for now. */}
-        <button type="button" disabled>
+        {/* The cart is a later milestone; for now this only reflects stock. */}
+        <button type="button" className="product-add-to-cart" disabled>
           {selectedVariant?.availableForSale
             ? 'Add to cart (coming soon)'
             : 'Sold out'}
         </button>
-        <br />
-        <br />
 
-        <p>
-          <strong>Description</strong>
-        </p>
+        <h2 className="product-description-heading">Description</h2>
         <p>{product.description}</p>
+
+        {product.tags.length > 0 && (
+          <ul className="product-tags" aria-label="Tags">
+            {product.tags.map((tag) => (
+              <li key={tag}>{tag}</li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );
 }
 
 /**
- * Option pickers (Size, Color, ...). Each value is a link to the same page with
- * that option changed. Values whose variant is out of stock are greyed out but
- * still clickable, so shoppers can see the price and the "Sold out" state.
- *
- * @param props.product - The product being viewed.
- * @param props.selectedVariant - The variant currently selected via the URL.
- */
-function ProductOptions({
-  product,
-  selectedVariant,
-}: {
-  product: Product;
-  selectedVariant: ProductVariant;
-}) {
-  // A product with a single value per option has nothing to choose.
-  if (product.options.every((option) => option.values.length <= 1)) return null;
-
-  return (
-    <div>
-      {product.options.map((option) => {
-        const current = selectedVariant.selectedOptions.find(
-          (selected) => selected.name === option.name,
-        )?.value;
-
-        return (
-          <div className="product-options" key={option.name}>
-            <h5>{option.name}</h5>
-            <div className="product-options-grid">
-              {option.values.map((value) => {
-                const target = variantAfterSwitch(
-                  product,
-                  selectedVariant,
-                  option.name,
-                  value,
-                );
-                const isSelected = value === current;
-                return (
-                  <Link
-                    key={value}
-                    className="product-options-item"
-                    to={optionSearch(selectedVariant, option.name, value)}
-                    // Update the URL in place instead of adding a history entry
-                    // per click, and keep the scroll position.
-                    replace
-                    preventScrollReset
-                    aria-current={isSelected ? 'true' : undefined}
-                    style={{
-                      border: isSelected
-                        ? '1px solid black'
-                        : '1px solid transparent',
-                      opacity: target?.availableForSale ? 1 : 0.3,
-                    }}
-                  >
-                    {value}
-                  </Link>
-                );
-              })}
-            </div>
-            <br />
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-/**
- * Rendered instead of the page when the loader throws: a friendly "not found"
- * for 404s, and a generic message for anything else (e.g. the API being down).
+ * Rendered instead of the page when the loader throws: "Product not found"
+ * for 404s, a generic message otherwise (e.g. the API being down).
  */
 export function ErrorBoundary({error}: Route.ErrorBoundaryProps) {
-  // A `Response` thrown by the loader arrives here as a "route error response".
-  const isNotFound = isRouteErrorResponse(error) && error.status === 404;
-
   return (
-    <div className="product">
-      <div>
-        <h1>{isNotFound ? 'Product not found' : 'Something went wrong'}</h1>
-        <p>
-          {isNotFound
-            ? "We couldn't find that product."
-            : 'We could not load this product. Please try again later.'}
-        </p>
-        <Link to="/products">Browse all products</Link>
-      </div>
-    </div>
+    <RouteError
+      error={error}
+      notFoundTitle="Product not found"
+      backTo="/products"
+      backLabel="Browse all products"
+    />
   );
 }

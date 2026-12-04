@@ -8,6 +8,7 @@ import type {Collection, Product} from '@hydrogen-tryout/types';
 import type {Route} from './+types/_index';
 import {createApiClient} from '~/lib/api.server';
 import {ProductCard} from '~/components/ProductCard';
+import {RouteError} from '~/components/RouteError';
 
 /** How many products to show in the "Featured products" grid. */
 const FEATURED_PRODUCT_COUNT = 4;
@@ -139,4 +140,12 @@ function FeaturedProducts({products}: {products: Promise<Product[] | null>}) {
       </p>
     </section>
   );
+}
+
+/**
+ * Rendered instead of the page when the loader throws (e.g. the API is down).
+ * Defined here, not left to the root boundary, so the header stays visible.
+ */
+export function ErrorBoundary({error}: Route.ErrorBoundaryProps) {
+  return <RouteError error={error} />;
 }

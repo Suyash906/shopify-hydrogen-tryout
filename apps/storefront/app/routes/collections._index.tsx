@@ -5,6 +5,7 @@ import {Link, useLoaderData} from 'react-router';
 import type {Collection} from '@hydrogen-tryout/types';
 import type {Route} from './+types/collections._index';
 import {createApiClient} from '~/lib/api.server';
+import {RouteError} from '~/components/RouteError';
 
 export const meta: Route.MetaFunction = () => {
   return [{title: 'Hydrogen | Collections'}];
@@ -75,4 +76,12 @@ function CollectionCard({
       <h5>{collection.title}</h5>
     </Link>
   );
+}
+
+/**
+ * Rendered instead of the page when the loader throws (e.g. the API is down).
+ * Defined here, not left to the root boundary, so the header stays visible.
+ */
+export function ErrorBoundary({error}: Route.ErrorBoundaryProps) {
+  return <RouteError error={error} />;
 }

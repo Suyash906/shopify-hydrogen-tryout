@@ -17,6 +17,9 @@ import resetStyles from '~/styles/reset.css?url';
 import appStyles from '~/styles/app.css?url';
 import tailwindCss from './styles/tailwind.css?url';
 import {PageLayout} from './components/PageLayout';
+import {RouteError} from './components/RouteError';
+import {createApiClient} from './lib/api.server';
+import {buildNavItems} from './lib/navigation';
 
 export type RootLoader = typeof loader;
 
@@ -100,18 +103,24 @@ export async function loader(args: Route.LoaderArgs) {
  */
 async function loadCriticalData({context}: Route.LoaderArgs) {
   const {storefront} = context;
+  const api = createApiClient(context.env.MOCK_API_URL);
 
-  const [header] = await Promise.all([
+  const [header, navCollections] = await Promise.all([
     storefront.query(HEADER_QUERY, {
       cache: storefront.CacheLong(),
       variables: {
         headerMenuHandle: 'main-menu', // Adjust to your header menu handle
       },
     }),
-    // Add other queries here, so that they are loaded in parallel
+    // Collections for the main navigation. If the mock API is down, fall back
+    // to the static links so every page (including error pages) still renders.
+    api.getCollections().catch((error: unknown) => {
+      console.error(error);
+      return [];
+    }),
   ]);
 
-  return {header};
+  return {header, navItems: buildNavItems(navCollections)};
 }
 
 /**
@@ -185,27 +194,13 @@ export default function App() {
   );
 }
 
+/**
+ * Last-resort error page, used when a route without its own `ErrorBoundary`
+ * fails, or when the root loader itself fails. It renders outside
+ * `PageLayout`, so it has no header; routes that call the API define their own
+ * boundary to keep the header visible.
+ */
 export function ErrorBoundary() {
   const error = useRouteError();
-  let errorMessage = 'Unknown error';
-  let errorStatus = 500;
-
-  if (isRouteErrorResponse(error)) {
-    errorMessage = error?.data?.message ?? error.data;
-    errorStatus = error.status;
-  } else if (error instanceof Error) {
-    errorMessage = error.message;
-  }
-
-  return (
-    <div className="route-error">
-      <h1>Oops</h1>
-      <h2>{errorStatus}</h2>
-      {errorMessage && (
-        <fieldset>
-          <pre>{errorMessage}</pre>
-        </fieldset>
-      )}
-    </div>
-  );
+  return <RouteError error={error} />;
 }

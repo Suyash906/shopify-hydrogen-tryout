@@ -45,7 +45,10 @@ module.exports = {
   },
 
   // Mirror the `~/*` -> `app/*` alias from tsconfig.json.
+  // Order matters: Jest uses the first pattern that matches.
   moduleNameMapper: {
+    // `app/lib/env.ts` reads `import.meta.env`, which only Vite understands.
+    '^~/lib/env$': '<rootDir>/test/stubs/env.ts',
     '^~/(.*)$': '<rootDir>/app/$1',
   },
 

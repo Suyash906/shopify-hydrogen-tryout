@@ -2,10 +2,11 @@
  * Route: collection page (`/collections/:handle`). Shows one collection and its
  * products from the Node mock API.
  */
-import {isRouteErrorResponse, Link, useLoaderData} from 'react-router';
+import {useLoaderData} from 'react-router';
 import type {Route} from './+types/collections.$handle';
 import {createApiClient} from '~/lib/api.server';
 import {ProductCard} from '~/components/ProductCard';
+import {RouteError} from '~/components/RouteError';
 
 export const meta: Route.MetaFunction = ({data}) => {
   return [{title: `Hydrogen | ${data?.collection.title ?? 'Collection'}`}];
@@ -54,22 +55,16 @@ export default function CollectionPage() {
 }
 
 /**
- * Rendered instead of the page when the loader throws: "not found" for 404s,
- * and a generic message otherwise (e.g. the API being down).
+ * Rendered instead of the page when the loader throws: "Collection not found"
+ * for 404s, a generic message otherwise (e.g. the API being down).
  */
 export function ErrorBoundary({error}: Route.ErrorBoundaryProps) {
-  // A `Response` thrown by the loader arrives here as a "route error response".
-  const isNotFound = isRouteErrorResponse(error) && error.status === 404;
-
   return (
-    <div className="collection">
-      <h1>{isNotFound ? 'Collection not found' : 'Something went wrong'}</h1>
-      <p>
-        {isNotFound
-          ? "We couldn't find that collection."
-          : 'We could not load this collection. Please try again later.'}
-      </p>
-      <Link to="/collections">Browse all collections</Link>
-    </div>
+    <RouteError
+      error={error}
+      notFoundTitle="Collection not found"
+      backTo="/collections"
+      backLabel="Browse all collections"
+    />
   );
 }

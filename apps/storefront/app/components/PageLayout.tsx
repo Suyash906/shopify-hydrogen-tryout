@@ -9,6 +9,7 @@ import {Aside} from '~/components/Aside';
 import {Footer} from '~/components/Footer';
 import {Header, HeaderMenu} from '~/components/Header';
 import {CartMain} from '~/components/CartMain';
+import type {NavItem} from '~/lib/navigation';
 import {
   SEARCH_ENDPOINT,
   SearchFormPredictive,
@@ -19,6 +20,8 @@ interface PageLayoutProps {
   cart: Promise<CartApiQueryFragment | null>;
   footer: Promise<FooterQuery | null>;
   header: HeaderQuery;
+  /** Main navigation links, built from the mock API's collections. */
+  navItems: NavItem[];
   isLoggedIn: Promise<boolean>;
   publicStoreDomain: string;
   children?: React.ReactNode;
@@ -29,6 +32,7 @@ export function PageLayout({
   children = null,
   footer,
   header,
+  navItems,
   isLoggedIn,
   publicStoreDomain,
 }: PageLayoutProps) {
@@ -36,15 +40,8 @@ export function PageLayout({
     <Aside.Provider>
       <CartAside cart={cart} />
       <SearchAside />
-      <MobileMenuAside header={header} publicStoreDomain={publicStoreDomain} />
-      {header && (
-        <Header
-          header={header}
-          cart={cart}
-          isLoggedIn={isLoggedIn}
-          publicStoreDomain={publicStoreDomain}
-        />
-      )}
+      <MobileMenuAside navItems={navItems} />
+      <Header navItems={navItems} cart={cart} isLoggedIn={isLoggedIn} />
       <main>{children}</main>
       <Footer
         footer={footer}
@@ -151,24 +148,15 @@ function SearchAside() {
   );
 }
 
-function MobileMenuAside({
-  header,
-  publicStoreDomain,
-}: {
-  header: PageLayoutProps['header'];
-  publicStoreDomain: PageLayoutProps['publicStoreDomain'];
-}) {
+/**
+ * Slide-out navigation for small screens.
+ *
+ * @param props.navItems - The same links as the desktop header.
+ */
+function MobileMenuAside({navItems}: {navItems: NavItem[]}) {
   return (
-    header.menu &&
-    header.shop.primaryDomain?.url && (
-      <Aside type="mobile" heading="MENU">
-        <HeaderMenu
-          menu={header.menu}
-          viewport="mobile"
-          primaryDomainUrl={header.shop.primaryDomain.url}
-          publicStoreDomain={publicStoreDomain}
-        />
-      </Aside>
-    )
+    <Aside type="mobile" heading="MENU">
+      <HeaderMenu navItems={navItems} viewport="mobile" />
+    </Aside>
   );
 }

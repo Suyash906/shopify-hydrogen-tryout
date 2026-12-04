@@ -6,8 +6,10 @@ Guidance for Claude Code when working in this repository.
 
 A Shopify Hydrogen storefront (React + TypeScript) that reads product data from a
 Node.js + Express mock API. See [PLAN.md](PLAN.md) for the full plan and milestones.
-Status: milestones 1–5 are done (workspace, Hydrogen scaffold, shared types, mock API, storefront wired to the API). Home, `/products`, `/products/:handle` and `/collections*` read from the mock API; cart, search, blogs, policies and account still use the template's mock.shop data.
-Follow the milestones in order.
+Status: milestones 1–6 are done (workspace, Hydrogen scaffold, shared types, mock API,
+storefront wired to the API, UI). Home, `/products`, `/products/:handle`, `/collections*` and
+the header navigation read from the mock API; cart, search, blogs, policies, account and
+footer still use the template's mock.shop data. Next: milestone 7 (dev scripts).
 
 Notes:
 
@@ -19,6 +21,10 @@ Notes:
 - Storefront tests use Enzyme with the community React 18 adapter
   (`@cfaester/enzyme-adapter-react-18`). Keep `cheerio` pinned to `1.0.0-rc.12`: newer
   cheerio breaks Enzyme 3.11. Import `describe`/`it`/`expect` from `@jest/globals`.
+- Use `isDev` from `~/lib/env` instead of `import.meta.env.DEV`: Jest can't parse
+  `import.meta`, so `jest.config.cjs` maps that module to `test/stubs/env.ts`.
+- Routes that call the API define their own `ErrorBoundary` with `<RouteError>`. The root
+  boundary renders outside `PageLayout` (no header), so it's only a last resort.
 - Images come from picsum.photos. They are allowed by `imgSrc` in the CSP in
   `apps/storefront/app/entry.server.tsx`; add any new image host there.
 - Keep root `eslint` and `typescript` on the same major versions as the storefront (ESLint 9,

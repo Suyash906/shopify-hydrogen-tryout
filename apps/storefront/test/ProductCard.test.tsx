@@ -95,11 +95,26 @@ describe('<ProductCard>', () => {
     expect(mountCard(product).find('s').text()).toBe('$24.00');
   });
 
-  it('shows "Sold out" instead of a price when unavailable', () => {
+  it('shows a "Sold out" badge, and still the price, when unavailable', () => {
     const wrapper = mountCard(makeProduct({availableForSale: false}));
 
-    expect(wrapper.find('small').text()).toBe('Sold out');
-    expect(wrapper.find('.product-price').exists()).toBe(false);
+    expect(wrapper.find('.badge--sold-out').text()).toBe('Sold out');
+    expect(wrapper.find('.product-price').text()).toBe('$24.00');
+  });
+
+  it('shows a "Sale" badge when any variant is discounted', () => {
+    const product = makeProduct({
+      variants: [
+        makeVariant('S', 'Black', {compareAtPrice: usd('30.00')}),
+        makeVariant('M', 'Black'),
+      ],
+    });
+
+    expect(mountCard(product).find('.badge--sale').text()).toBe('Sale');
+  });
+
+  it('shows no badge for a regular in-stock product', () => {
+    expect(mountCard(makeProduct()).find('.badge').exists()).toBe(false);
   });
 
   it('lazy-loads the image by default', () => {
