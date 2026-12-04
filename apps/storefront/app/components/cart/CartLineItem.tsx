@@ -1,197 +1,158 @@
-import type {CartLineUpdateInput} from '@shopify/hydrogen/storefront-api-types';
-import type {CartLayout, LineItemChildrenMap} from '~/components/cart/CartMain';
-import {CartForm, Image, type OptimisticCartLine} from '@shopify/hydrogen';
-import {useVariantUrl} from '~/lib/variants';
-import {Link} from 'react-router';
-import {ProductPrice} from './ProductPrice';
+/**
+ * Component: one row of the cart (image, title, options, price, quantity
+ * controls and a remove button).
+ */
+import {Link, useFetcher} from 'react-router';
+import type {CartLine} from '@hydrogen-tryout/types';
 import {useAside} from '~/components/layout/Aside';
-import type {
-  CartApiQueryFragment,
-  CartLineFragment,
-} from 'storefrontapi.generated';
-
-export type CartLine = OptimisticCartLine<CartApiQueryFragment>;
+import {Price} from '~/components/product/Price';
+import {CART_ACTION_PATH, MAX_LINE_QUANTITY} from '~/lib/cart';
+import type {CartLayout} from '~/components/cart/CartMain';
 
 /**
- * A single line item in the cart. It displays the product image, title, price.
- * It also provides controls to update the quantity or remove the line item.
- * If the line is a parent line that has child components (like warranties or gift wrapping), they are
- * rendered nested below the parent line.
+ * Builds the product page URL that preselects this line's variant.
+ *
+ * @param line - The cart line.
+ * @returns e.g. `/products/classic-tee?Size=M&Color=Black`.
+ */
+export function lineProductUrl(line: CartLine): string {
+  const params = new URLSearchParams();
+  for (const option of line.merchandise.selectedOptions) {
+    params.set(option.name, option.value);
+  }
+  const search = params.toString();
+  return `/products/${line.merchandise.product.handle}${search ? `?${search}` : ''}`;
+}
+
+/**
+ * A cart row.
+ *
+ * @param props.line - The line to show.
+ * @param props.layout - `"page"` on /cart, `"aside"` in the slide-out drawer.
+ *   In the drawer, clicking the product closes the drawer.
  */
 export function CartLineItem({
-  layout,
   line,
-  childrenMap,
+  layout,
 }: {
-  layout: CartLayout;
   line: CartLine;
-  childrenMap: LineItemChildrenMap;
+  layout: CartLayout;
 }) {
-  const {id, merchandise} = line;
-  const {product, title, image, selectedOptions} = merchandise;
-  const lineItemUrl = useVariantUrl(product.handle, selectedOptions);
   const {close} = useAside();
-  const lineItemChildren = childrenMap[id];
-  const childrenLabelId = `cart-line-children-${id}`;
+  const {merchandise} = line;
+  const image = merchandise.image;
+  // Products without options have a single "Default" variant: nothing to list.
+  const options =
+    merchandise.title === 'Default' ? [] : merchandise.selectedOptions;
 
   return (
-    <li key={id} className="cart-line">
+    <li className="cart-line">
       <div className="cart-line-inner">
         {image && (
-          <Image
-            alt={title}
-            aspectRatio="1/1"
-            data={image}
+          <img
+            src={image.url}
+            alt={image.altText ?? merchandise.product.title}
+            width={100}
             height={100}
             loading="lazy"
-            width={100}
           />
         )}
-
-        <div>
+        <div className="cart-line-details">
           <Link
             prefetch="intent"
-            to={lineItemUrl}
+            to={lineProductUrl(line)}
             onClick={() => {
-              if (layout === 'aside') {
-                close();
-              }
+              if (layout === 'aside') close();
             }}
           >
-            <p>
-              <strong>{product.title}</strong>
-            </p>
+            <strong>{merchandise.product.title}</strong>
           </Link>
-          <ProductPrice price={line?.cost?.totalAmount} />
-          <ul>
-            {selectedOptions.map((option) => (
-              <li key={option.name}>
-                <small>
-                  {option.name}: {option.value}
-                </small>
-              </li>
-            ))}
-          </ul>
+          {options.length > 0 && (
+            <ul className="cart-line-options">
+              {options.map((option) => (
+                <li key={option.name}>
+                  <small>
+                    {option.name}: {option.value}
+                  </small>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Price price={line.cost.totalAmount} />
           <CartLineQuantity line={line} />
         </div>
       </div>
-
-      {lineItemChildren ? (
-        <div>
-          <p id={childrenLabelId} className="sr-only">
-            Line items with {product.title}
-          </p>
-          <ul aria-labelledby={childrenLabelId} className="cart-line-children">
-            {lineItemChildren.map((childLine) => (
-              <CartLineItem
-                childrenMap={childrenMap}
-                key={childLine.id}
-                line={childLine}
-                layout={layout}
-              />
-            ))}
-          </ul>
-        </div>
-      ) : null}
     </li>
   );
 }
 
 /**
- * Provides the controls to update the quantity of a line item in the cart.
- * These controls are disabled when the line item is new, and the server
- * hasn't yet responded that it was successfully added to the cart.
+ * Quantity controls: − / + buttons and a remove button. Each button submits
+ * its own small form to the `/cart` action.
+ *
+ * @param props.line - The line being changed.
  */
 function CartLineQuantity({line}: {line: CartLine}) {
-  if (!line || typeof line?.quantity === 'undefined') return null;
-  const {id: lineId, quantity, isOptimistic} = line;
-  const prevQuantity = Number(Math.max(0, quantity - 1).toFixed(0));
-  const nextQuantity = Number((quantity + 1).toFixed(0));
+  const {id, quantity} = line;
 
   return (
     <div className="cart-line-quantity">
       <small>Quantity: {quantity} &nbsp;&nbsp;</small>
-      <CartLineUpdateButton lines={[{id: lineId, quantity: prevQuantity}]}>
-        <button
-          aria-label="Decrease quantity"
-          disabled={quantity <= 1 || !!isOptimistic}
-          name="decrease-quantity"
-          value={prevQuantity}
-        >
-          <span>&#8722; </span>
-        </button>
-      </CartLineUpdateButton>
+      <CartLineButton
+        fields={{intent: 'update', lineId: id, quantity: String(quantity - 1)}}
+        label="Decrease quantity"
+        disabled={quantity <= 1}
+      >
+        <span>&#8722;</span>
+      </CartLineButton>
       &nbsp;
-      <CartLineUpdateButton lines={[{id: lineId, quantity: nextQuantity}]}>
-        <button
-          aria-label="Increase quantity"
-          name="increase-quantity"
-          value={nextQuantity}
-          disabled={!!isOptimistic}
-        >
-          <span>&#43;</span>
-        </button>
-      </CartLineUpdateButton>
+      <CartLineButton
+        fields={{intent: 'update', lineId: id, quantity: String(quantity + 1)}}
+        label="Increase quantity"
+        disabled={quantity >= MAX_LINE_QUANTITY}
+      >
+        <span>&#43;</span>
+      </CartLineButton>
       &nbsp;
-      <CartLineRemoveButton lineIds={[lineId]} disabled={!!isOptimistic} />
+      <CartLineButton fields={{intent: 'remove', lineId: id}} label="Remove">
+        Remove
+      </CartLineButton>
     </div>
   );
 }
 
 /**
- * A button that removes a line item from the cart. It is disabled
- * when the line item is new, and the server hasn't yet responded
- * that it was successfully added to the cart.
+ * A button that posts a cart change without leaving the page.
+ *
+ * `fetcher.Form` behaves like a normal `<form>` before JavaScript loads (the
+ * browser posts and navigates to /cart). Afterwards it submits in the
+ * background, and `useOptimisticCart` shows the change immediately.
+ *
+ * @param props.fields - Hidden form fields, e.g. `{intent: 'remove', lineId}`.
+ * @param props.label - Accessible name, e.g. "Increase quantity".
+ * @param props.disabled - Disables the button.
+ * @param props.children - Button content.
  */
-function CartLineRemoveButton({
-  lineIds,
-  disabled,
-}: {
-  lineIds: string[];
-  disabled: boolean;
-}) {
-  return (
-    <CartForm
-      fetcherKey={getUpdateKey(lineIds)}
-      route="/cart"
-      action={CartForm.ACTIONS.LinesRemove}
-      inputs={{lineIds}}
-    >
-      <button disabled={disabled} type="submit">
-        Remove
-      </button>
-    </CartForm>
-  );
-}
-
-function CartLineUpdateButton({
+function CartLineButton({
+  fields,
+  label,
+  disabled = false,
   children,
-  lines,
 }: {
+  fields: Record<string, string>;
+  label: string;
+  disabled?: boolean;
   children: React.ReactNode;
-  lines: CartLineUpdateInput[];
 }) {
-  const lineIds = lines.map((line) => line.id);
-
+  const fetcher = useFetcher();
   return (
-    <CartForm
-      fetcherKey={getUpdateKey(lineIds)}
-      route="/cart"
-      action={CartForm.ACTIONS.LinesUpdate}
-      inputs={{lines}}
-    >
-      {children}
-    </CartForm>
+    <fetcher.Form method="post" action={CART_ACTION_PATH}>
+      {Object.entries(fields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      <button type="submit" aria-label={label} disabled={disabled}>
+        {children}
+      </button>
+    </fetcher.Form>
   );
-}
-
-/**
- * Returns a unique key for the update action. This is used to make sure actions modifying the same line
- * items are not run concurrently, but cancel each other. For example, if the user clicks "Increase quantity"
- * and "Decrease quantity" in rapid succession, the actions will cancel each other and only the last one will run.
- * @param lineIds - line ids affected by the update
- * @returns
- */
-function getUpdateKey(lineIds: string[]) {
-  return [CartForm.ACTIONS.LinesUpdate, ...lineIds].join('-');
 }

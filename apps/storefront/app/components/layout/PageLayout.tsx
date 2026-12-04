@@ -1,10 +1,7 @@
 import {Await, Link} from 'react-router';
 import {Suspense, useId} from 'react';
-import type {
-  CartApiQueryFragment,
-  FooterQuery,
-  HeaderQuery,
-} from 'storefrontapi.generated';
+import type {Cart} from '@hydrogen-tryout/types';
+import type {FooterQuery, HeaderQuery} from 'storefrontapi.generated';
 import {Aside} from '~/components/layout/Aside';
 import {Footer} from '~/components/layout/Footer';
 import {Header, HeaderMenu} from '~/components/layout/Header';
@@ -17,7 +14,8 @@ import {
 import {SearchResultsPredictive} from '~/components/search/SearchResultsPredictive';
 
 interface PageLayoutProps {
-  cart: Promise<CartApiQueryFragment | null>;
+  /** The visitor's cart from the mock API, resolved after the first render. */
+  cart: Promise<Cart | null>;
   footer: Promise<FooterQuery | null>;
   header: HeaderQuery;
   /** Main navigation links, built from the mock API's collections. */

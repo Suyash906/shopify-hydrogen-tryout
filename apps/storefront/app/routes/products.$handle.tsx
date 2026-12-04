@@ -8,6 +8,7 @@ import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/products.$handle';
 import {createApiClient} from '~/lib/api.server';
 import {selectVariant} from '~/lib/product-options';
+import {AddToCartButton} from '~/components/cart/AddToCartButton';
 import {Badge, BADGE_LABELS, badgeFor} from '~/components/product/Badge';
 import {Price} from '~/components/product/Price';
 import {ProductGallery} from '~/components/product/ProductGallery';
@@ -83,12 +84,14 @@ export default function ProductPage() {
           <ProductOptions product={product} selectedVariant={selectedVariant} />
         )}
 
-        {/* The cart is a later milestone; for now this only reflects stock. */}
-        <button type="button" className="product-add-to-cart" disabled>
-          {selectedVariant?.availableForSale
-            ? 'Add to cart (coming soon)'
-            : 'Sold out'}
-        </button>
+        {selectedVariant && (
+          <AddToCartButton
+            merchandiseId={selectedVariant.id}
+            disabled={!selectedVariant.availableForSale}
+          >
+            {selectedVariant.availableForSale ? 'Add to cart' : 'Sold out'}
+          </AddToCartButton>
+        )}
 
         <h2 className="product-description-heading">Description</h2>
         <p>{product.description}</p>

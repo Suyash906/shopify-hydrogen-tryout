@@ -6,10 +6,9 @@ Guidance for Claude Code when working in this repository.
 
 A Shopify Hydrogen storefront (React + TypeScript) that reads product data from a
 Node.js + Express mock API. See [PLAN.md](PLAN.md) for the full plan and milestones.
-Status: milestones 1–6 are done (workspace, Hydrogen scaffold, shared types, mock API,
-storefront wired to the API, UI). Home, `/products`, `/products/:handle`, `/collections*` and
-the header navigation read from the mock API; cart, search, blogs, policies, account and
-footer still use the template's mock.shop data. Milestone 7 (dev scripts) is done too. Next: the cart (milestone 9).
+Status: milestones 1–7 and the cart (9) are done. Home, `/products`, `/products/:handle`,
+`/collections*`, the header navigation and the cart read from the mock API; search, blogs,
+policies, account and footer still use the template's mock.shop data.
 
 Notes:
 
@@ -26,6 +25,11 @@ Notes:
   `import.meta`, so `jest.config.cjs` maps that module to `test/stubs/env.ts`.
 - Routes that call the API define their own `ErrorBoundary` with `<RouteError>`. The root
   boundary renders outside `PageLayout` (no header), so it's only a last resort.
+- Cart: lives on the mock API (`/api/carts`, in memory, lost on API restart); the storefront
+  stores only the cart id in the session (`lib/cart.server.ts`). Every cart change is a form
+  POST to `/cart` with an `intent` (`add` | `update` | `remove`; see `lib/cart.ts`). Use
+  fetchers for in-page changes; `useOptimisticCart` applies pending ones. Keep
+  `MAX_LINE_QUANTITY` in `lib/cart.ts` equal to the API's.
 - Images come from picsum.photos. They are allowed by `imgSrc` in the CSP in
   `apps/storefront/app/entry.server.tsx`; add any new image host there.
 - Keep root `eslint` and `typescript` on the same major versions as the storefront (ESLint 9,

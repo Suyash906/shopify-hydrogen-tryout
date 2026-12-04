@@ -204,3 +204,106 @@ export interface ApiErrorResponse {
     message: string;
   };
 }
+
+// ---------------------------------------------------------------------------
+// Cart
+// ---------------------------------------------------------------------------
+
+/**
+ * What a cart line points at: one product variant, plus the product fields
+ * needed to display it (so the cart UI doesn't need a second request).
+ * Mirrors Shopify's `CartLine.merchandise`.
+ */
+export interface CartMerchandise {
+  /** The variant's id, the same as `ProductVariant.id`. */
+  id: string;
+  /** Variant name, e.g. `"M / Black"`; `"Default"` for single-variant products. */
+  title: string;
+  /** Current unit price. */
+  price: Money;
+  /** Original unit price when on sale; `null` otherwise. */
+  compareAtPrice: Money | null;
+  /** Whether the variant can still be bought. */
+  availableForSale: boolean;
+  /** Option values that define the variant, e.g. Size M, Color Black. */
+  selectedOptions: SelectedOption[];
+  /** Variant image, falling back to the product's featured image; `null` if neither exists. */
+  image: Image | null;
+  /** The parent product, for the title and the link back to its page. */
+  product: Pick<Product, 'id' | 'handle' | 'title'>;
+}
+
+/** One row in the cart: a variant and how many of it. */
+export interface CartLine {
+  /** Stable id of the line, used to update or remove it. */
+  id: string;
+  /** Number of units, at least 1. */
+  quantity: number;
+  /** The variant this line is for. */
+  merchandise: CartMerchandise;
+  /** Line totals. */
+  cost: {
+    /** `merchandise.price × quantity`. */
+    totalAmount: Money;
+  };
+}
+
+/**
+ * A shopping cart. Lives on the API server; the storefront only stores its `id`
+ * (in the session cookie).
+ */
+export interface Cart {
+  /** Unique cart id. */
+  id: string;
+  /** Lines in the order they were first added. */
+  lines: CartLine[];
+  /** Sum of all line quantities; shown in the header's cart badge. */
+  totalQuantity: number;
+  /** Cart totals. */
+  cost: {
+    /** Sum of all line totals. Taxes and shipping aren't modelled. */
+    subtotalAmount: Money;
+  };
+  /** ISO 8601 timestamp of the last change. */
+  updatedAt: string;
+}
+
+/** A variant and quantity to add to a cart. */
+export interface CartLineInput {
+  /** Variant id (`ProductVariant.id`). */
+  merchandiseId: string;
+  /** Units to add, at least 1. */
+  quantity: number;
+}
+
+/** A new quantity for an existing cart line. */
+export interface CartLineUpdateInput {
+  /** The line's id (`CartLine.id`). */
+  id: string;
+  /** New quantity; `0` removes the line. */
+  quantity: number;
+}
+
+/** Request body of `POST /api/carts`. */
+export interface CartCreateRequest {
+  /** Lines to start the cart with; omit for an empty cart. */
+  lines?: CartLineInput[];
+}
+
+/** Request body of `POST /api/carts/:id/lines`. */
+export interface CartLinesAddRequest {
+  /** Lines to add. Adding a variant already in the cart increases its quantity. */
+  lines: CartLineInput[];
+}
+
+/** Request body of `PATCH /api/carts/:id/lines`. */
+export interface CartLinesUpdateRequest {
+  /** New quantities for existing lines. */
+  lines: CartLineUpdateInput[];
+}
+
+/** Response body of every cart endpoint. */
+export interface CartResponse {
+  /** The cart after the request was applied. */
+  cart: Cart;
+}

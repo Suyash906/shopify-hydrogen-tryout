@@ -46,13 +46,18 @@ shopify-hydrogen-tryout/
 
 ## Mock API endpoints (Node)
 
-| Method | Path                     | Returns                      |
-| ------ | ------------------------ | ---------------------------- |
-| GET    | /api/health              | `{ status: "ok" }`           |
-| GET    | /api/products            | list of products (`?limit=`) |
-| GET    | /api/products/:handle    | one product, or 404          |
-| GET    | /api/collections         | list of collections          |
-| GET    | /api/collections/:handle | collection with its products |
+| Method | Path                         | Returns                        |
+| ------ | ---------------------------- | ------------------------------ |
+| GET    | /api/health                  | `{ status: "ok" }`             |
+| GET    | /api/products                | list of products (`?limit=`)   |
+| GET    | /api/products/:handle        | one product, or 404            |
+| GET    | /api/collections             | list of collections            |
+| GET    | /api/collections/:handle     | collection with its products   |
+| POST   | /api/carts                   | create a cart (optional lines) |
+| GET    | /api/carts/:id               | one cart, or 404               |
+| POST   | /api/carts/:id/lines         | add lines (merges variants)    |
+| PATCH  | /api/carts/:id/lines         | set quantities (0 removes)     |
+| DELETE | /api/carts/:id/lines/:lineId | remove a line                  |
 
 The response shapes loosely follow Shopify's Storefront API (`id`, `handle`, `title`,
 `description`, `featuredImage { url, altText }`,
@@ -83,7 +88,8 @@ Hydrogen loaders run on the server, so the browser never calls the Node API dire
    404 and error boundaries.
 7. **Dev scripts** (done): root `npm run dev` starts both apps with `concurrently`.
 8. **Tests**: Vitest + supertest for the API (done). Jest + Enzyme for the storefront in `apps/storefront/test/` (done for `lib/api.server.ts`, `lib/product-options.ts`, `Price`, `ProductCard`); extend as UI grows.
-9. **(Later)** Cart in local state or a cookie, then switch to the real Storefront API
+9. **Cart** (done): carts on the mock API, cart id in the session cookie, `/cart` form
+   action with optimistic UI. **(Later)** switch to the real Storefront API
    (storefront client + GraphQL) by replacing `lib/api.server.ts`, and deploy to Oxygen.
 
 ## Running locally (after setup)

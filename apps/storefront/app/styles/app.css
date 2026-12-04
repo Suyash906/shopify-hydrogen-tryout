@@ -783,3 +783,48 @@ button.reset:hover:not(:has(> *)) {
   text-align: left;
   white-space: pre-wrap;
 }
+
+/*
+* --------------------------------------------------
+* components/cart (mock-API cart)
+* --------------------------------------------------
+*/
+.cart-error {
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--color-sale);
+  background: #fef2f2;
+  color: var(--color-sale);
+  font-size: 0.875rem;
+}
+
+.cart-line-options {
+  list-style: none;
+  margin: 0.25rem 0;
+  padding: 0;
+}
+
+.cart-line-quantity form {
+  display: inline;
+}
+
+.cart-empty {
+  padding: 1rem 0;
+}
+
+.cart-subtotal {
+  display: flex;
+  justify-content: space-between;
+}
+
+.cart-checkout {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--color-dark);
+  color: var(--color-light);
+  opacity: 0.5;
+  cursor: not-allowed;
+}

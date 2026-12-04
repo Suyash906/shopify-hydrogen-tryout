@@ -4,20 +4,16 @@
  */
 import {Suspense} from 'react';
 import {Await, NavLink, useAsyncValue} from 'react-router';
-import {
-  type CartViewPayload,
-  useAnalytics,
-  useOptimisticCart,
-} from '@shopify/hydrogen';
-import type {CartApiQueryFragment} from 'storefrontapi.generated';
+import type {Cart} from '@hydrogen-tryout/types';
+import {useOptimisticCart} from '~/lib/cart';
 import {useAside} from '~/components/layout/Aside';
 import {STORE_NAME, type NavItem} from '~/lib/navigation';
 
 interface HeaderProps {
   /** Main navigation links, from `buildNavItems`. */
   navItems: NavItem[];
-  /** The cart (still Shopify's mock.shop cart until the cart milestone). */
-  cart: Promise<CartApiQueryFragment | null>;
+  /** The visitor's cart from the mock API, resolved after the first render. */
+  cart: Promise<Cart | null>;
   /** Whether a customer is signed in, resolved after the first render. */
   isLoggedIn: Promise<boolean>;
 }
@@ -136,14 +132,13 @@ function SearchToggle() {
 }
 
 /**
- * Cart link showing the item count. Opens the cart panel instead of
- * navigating, and reports a `cart_viewed` analytics event.
+ * Cart link showing the item count. With JavaScript it opens the cart drawer
+ * instead of navigating; without, it's a normal link to /cart.
  *
  * @param props.count - Number of items in the cart.
  */
 function CartBadge({count}: {count: number}) {
   const {open} = useAside();
-  const {publish, shop, cart, prevCart} = useAnalytics();
 
   return (
     <a
@@ -151,12 +146,6 @@ function CartBadge({count}: {count: number}) {
       onClick={(e) => {
         e.preventDefault();
         open('cart');
-        publish('cart_viewed', {
-          cart,
-          prevCart,
-          shop,
-          url: window.location.href || '',
-        } as CartViewPayload);
       }}
     >
       Cart <span aria-label={`(items: ${count})`}>{count}</span>
@@ -177,7 +166,7 @@ function CartToggle({cart}: Pick<HeaderProps, 'cart'>) {
 
 /** Reads the resolved cart and applies pending (optimistic) cart changes. */
 function CartBanner() {
-  const originalCart = useAsyncValue() as CartApiQueryFragment | null;
+  const originalCart = useAsyncValue() as Cart | null;
   const cart = useOptimisticCart(originalCart);
   return <CartBadge count={cart?.totalQuantity ?? 0} />;
 }

@@ -1,107 +1,80 @@
-import {useOptimisticCart} from '@shopify/hydrogen';
+/**
+ * Component: the cart (lines plus summary), used both on the /cart page and
+ * in the slide-out cart drawer.
+ */
 import {Link} from 'react-router';
-import type {CartApiQueryFragment} from 'storefrontapi.generated';
+import type {Cart} from '@hydrogen-tryout/types';
 import {useAside} from '~/components/layout/Aside';
-import {CartLineItem, type CartLine} from '~/components/cart/CartLineItem';
-import {CartSummary} from './CartSummary';
+import {CartLineItem} from '~/components/cart/CartLineItem';
+import {CartSummary} from '~/components/cart/CartSummary';
+import {useOptimisticCart} from '~/lib/cart';
 
+/** Where the cart is shown: the full page or the drawer. */
 export type CartLayout = 'page' | 'aside';
 
-export type CartMainProps = {
-  cart: CartApiQueryFragment | null;
-  layout: CartLayout;
-};
-
-export type LineItemChildrenMap = {[parentId: string]: CartLine[]};
-/** Returns a map of all line items and their children. */
-function getLineItemChildrenMap(lines: CartLine[]): LineItemChildrenMap {
-  const children: LineItemChildrenMap = {};
-  for (const line of lines) {
-    if ('parentRelationship' in line && line.parentRelationship?.parent) {
-      const parentId = line.parentRelationship.parent.id;
-      if (!children[parentId]) children[parentId] = [];
-      children[parentId].push(line);
-    }
-    if ('lineComponents' in line) {
-      const lineChildren = getLineItemChildrenMap(line.lineComponents);
-      for (const [parentId, childIds] of Object.entries(lineChildren)) {
-        if (!children[parentId]) children[parentId] = [];
-        children[parentId].push(...childIds);
-      }
-    }
-  }
-  return children;
-}
 /**
- * The main cart component that displays the cart items and summary.
- * It is used by both the /cart route and the cart aside dialog.
+ * The cart contents.
+ *
+ * @param props.cart - The cart from the server, or `null` if there's none yet.
+ * @param props.layout - `"page"` or `"aside"`.
+ * @param props.error - A message from the last failed cart change, if any.
  */
-export function CartMain({layout, cart: originalCart}: CartMainProps) {
-  // The useOptimisticCart hook applies pending actions to the cart
-  // so the user immediately sees feedback when they modify the cart.
-  const cart = useOptimisticCart(originalCart);
-
-  const linesCount = Boolean(cart?.lines?.nodes?.length || 0);
-  const withDiscount =
-    cart &&
-    Boolean(cart?.discountCodes?.filter((code) => code.applicable)?.length);
-  const className = `cart-main ${withDiscount ? 'with-discount' : ''}`;
-  const cartHasItems = cart?.totalQuantity ? cart.totalQuantity > 0 : false;
-  const childrenMap = getLineItemChildrenMap(cart?.lines?.nodes ?? []);
+export function CartMain({
+  cart: serverCart,
+  layout,
+  error,
+}: {
+  cart: Cart | null;
+  layout: CartLayout;
+  error?: string | null;
+}) {
+  // Apply in-flight changes so quantity clicks show up immediately.
+  const cart = useOptimisticCart(serverCart);
+  const lines = cart?.lines ?? [];
 
   return (
     <section
-      className={className}
+      className="cart-main"
       aria-label={layout === 'page' ? 'Cart page' : 'Cart drawer'}
     >
-      <CartEmpty hidden={linesCount} layout={layout} />
-      <div className="cart-details">
-        <p id="cart-lines" className="sr-only">
-          Line items
+      {error && (
+        <p className="cart-error" role="alert">
+          {error}
         </p>
-        <div>
-          <ul aria-labelledby="cart-lines">
-            {(cart?.lines?.nodes ?? []).map((line) => {
-              // we do not render non-parent lines at the root of the cart
-              if (
-                'parentRelationship' in line &&
-                line.parentRelationship?.parent
-              ) {
-                return null;
-              }
-              return (
-                <CartLineItem
-                  key={line.id}
-                  line={line}
-                  layout={layout}
-                  childrenMap={childrenMap}
-                />
-              );
-            })}
+      )}
+      {lines.length === 0 ? (
+        <CartEmpty layout={layout} />
+      ) : (
+        <div className="cart-details">
+          <ul aria-label="Line items">
+            {lines.map((line) => (
+              <CartLineItem key={line.id} line={line} layout={layout} />
+            ))}
           </ul>
+          {cart && <CartSummary cart={cart} layout={layout} />}
         </div>
-        {cartHasItems && <CartSummary cart={cart} layout={layout} />}
-      </div>
+      )}
     </section>
   );
 }
 
-function CartEmpty({
-  hidden = false,
-}: {
-  hidden: boolean;
-  layout?: CartMainProps['layout'];
-}) {
+/**
+ * Message shown when the cart has no lines, with a link back to the products.
+ *
+ * @param props.layout - In the drawer, following the link closes the drawer.
+ */
+function CartEmpty({layout}: {layout: CartLayout}) {
   const {close} = useAside();
   return (
-    <div hidden={hidden}>
-      <br />
-      <p>
-        Looks like you haven&rsquo;t added anything yet, let&rsquo;s get you
-        started!
-      </p>
-      <br />
-      <Link to="/collections" onClick={close} prefetch="viewport">
+    <div className="cart-empty">
+      <p>Your cart is empty.</p>
+      <Link
+        to="/products"
+        onClick={() => {
+          if (layout === 'aside') close();
+        }}
+        prefetch="viewport"
+      >
         Continue shopping →
       </Link>
     </div>

@@ -20,6 +20,7 @@ import {PageLayout} from '~/components/layout/PageLayout';
 import {RouteError} from '~/components/common/RouteError';
 import {createApiClient} from './lib/api.server';
 import {buildNavItems} from './lib/navigation';
+import {loadCart} from './lib/cart.server';
 
 export type RootLoader = typeof loader;
 
@@ -129,7 +130,17 @@ async function loadCriticalData({context}: Route.LoaderArgs) {
  * Make sure to not throw any errors here, as it will cause the page to 500.
  */
 function loadDeferredData({context}: Route.LoaderArgs) {
-  const {storefront, customerAccount, cart} = context;
+  const {storefront, customerAccount} = context;
+
+  // The visitor's cart from the mock API, for the header badge and cart drawer.
+  // If the API is down the page still renders, just without a cart.
+  const cart = loadCart(
+    createApiClient(context.env.MOCK_API_URL),
+    context.session,
+  ).catch((error: unknown) => {
+    console.error(error);
+    return null;
+  });
 
   // defer the footer query (below the fold)
   const footer = storefront
@@ -145,7 +156,7 @@ function loadDeferredData({context}: Route.LoaderArgs) {
       return null;
     });
   return {
-    cart: cart.get(),
+    cart,
     isLoggedIn: customerAccount.isLoggedIn(),
     footer,
   };
@@ -183,7 +194,9 @@ export default function App() {
 
   return (
     <Analytics.Provider
-      cart={data.cart}
+      // Hydrogen's analytics expects a Shopify cart; ours comes from the mock
+      // API, so cart events aren't tracked.
+      cart={null}
       shop={data.shop}
       consent={data.consent}
     >

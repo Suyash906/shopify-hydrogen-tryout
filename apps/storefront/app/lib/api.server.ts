@@ -7,6 +7,10 @@
  */
 import type {
   ApiErrorResponse,
+  Cart,
+  CartLineInput,
+  CartLineUpdateInput,
+  CartResponse,
   Collection,
   CollectionListResponse,
   CollectionResponse,
@@ -25,11 +29,14 @@ export class ApiError extends Error {
    * @param message - What went wrong, including the URL that was requested.
    * @param status - HTTP status code, or `0` if no response was received.
    * @param code - The API's machine-readable error code, when it sent one.
+   * @param apiMessage - The API's human-readable message, when it sent one.
+   *   Safe to show to shoppers (e.g. "Classic Tee (XL / Black) is sold out.").
    */
   constructor(
     message: string,
     readonly status: number,
     readonly code?: string,
+    readonly apiMessage?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -71,6 +78,54 @@ export interface ApiClient {
    * @throws ApiError for any other failure.
    */
   getCollection(handle: string): Promise<CollectionWithProducts | null>;
+
+  /**
+   * Fetches a cart.
+   *
+   * @param cartId - The cart's id, as stored in the session.
+   * @returns The cart, or `null` if it no longer exists (e.g. the API restarted).
+   * @throws ApiError for any other failure.
+   */
+  getCart(cartId: string): Promise<Cart | null>;
+
+  /**
+   * Creates a cart.
+   *
+   * @param lines - Lines to start with; omit for an empty cart.
+   * @returns The new cart.
+   * @throws ApiError, e.g. code `OUT_OF_STOCK`.
+   */
+  createCart(lines?: CartLineInput[]): Promise<Cart>;
+
+  /**
+   * Adds lines to a cart, merging variants that are already in it.
+   *
+   * @param cartId - The cart's id.
+   * @param lines - Variants and quantities to add.
+   * @returns The updated cart.
+   * @throws ApiError, e.g. code `CART_NOT_FOUND`, `OUT_OF_STOCK`, `QUANTITY_LIMIT`.
+   */
+  addCartLines(cartId: string, lines: CartLineInput[]): Promise<Cart>;
+
+  /**
+   * Sets line quantities; quantity `0` removes a line.
+   *
+   * @param cartId - The cart's id.
+   * @param lines - Line ids and new quantities.
+   * @returns The updated cart.
+   * @throws ApiError, e.g. code `LINE_NOT_FOUND`, `INVALID_QUANTITY`.
+   */
+  updateCartLines(cartId: string, lines: CartLineUpdateInput[]): Promise<Cart>;
+
+  /**
+   * Removes one line from a cart.
+   *
+   * @param cartId - The cart's id.
+   * @param lineId - The line to remove.
+   * @returns The updated cart.
+   * @throws ApiError, e.g. code `LINE_NOT_FOUND`.
+   */
+  removeCartLine(cartId: string, lineId: string): Promise<Cart>;
 }
 
 /**
@@ -98,22 +153,39 @@ export function createApiClient(
   const base = baseUrl.replace(/\/$/, '');
 
   /**
-   * Sends a GET request and parses the JSON body.
+   * Sends a request and parses the JSON response body.
    *
    * @param path - API path starting with `/`, e.g. `/api/products`.
+   * @param options.method - HTTP method; defaults to `GET`.
+   * @param options.body - Sent as JSON for non-GET requests.
    * @param options.allow404 - Return `null` on 404 instead of throwing.
    * @returns The parsed body, or `null` for an allowed 404.
    * @throws ApiError on network failure or any other non-2xx status.
    */
-  async function get<T>(
+  async function request<T>(
     path: string,
-    {allow404 = false}: {allow404?: boolean} = {},
+    {
+      method = 'GET',
+      body,
+      allow404 = false,
+    }: {method?: string; body?: unknown; allow404?: boolean} = {},
   ): Promise<T | null> {
     const url = `${base}${path}`;
+    const init: RequestInit =
+      method === 'GET'
+        ? {headers: {Accept: 'application/json'}}
+        : {
+            method,
+            headers: {
+              Accept: 'application/json',
+              'Content-Type': 'application/json',
+            },
+            body: body === undefined ? undefined : JSON.stringify(body),
+          };
 
     let response: Response;
     try {
-      response = await fetchFn(url, {headers: {Accept: 'application/json'}});
+      response = await fetchFn(url, init);
     } catch (cause) {
       // fetch only rejects when no response arrived at all (API down, DNS, ...).
       throw new ApiError(
@@ -127,28 +199,55 @@ export function createApiClient(
     if (!response.ok) {
       // Error responses should use the shared ApiErrorResponse shape, but don't
       // rely on it: the body may not be JSON (e.g. a proxy's HTML error page).
-      const body = (await response
+      const errorBody = (await response
         .json()
         .catch(() => null)) as ApiErrorResponse | null;
       throw new ApiError(
-        `GET ${url} failed with ${response.status}: ${body?.error.message ?? response.statusText}`,
+        `${method} ${url} failed with ${response.status}: ${errorBody?.error.message ?? response.statusText}`,
         response.status,
-        body?.error.code,
+        errorBody?.error.code,
+        errorBody?.error.message,
       );
     }
 
     return (await response.json()) as T;
   }
 
+  /**
+   * Sends a cart request whose success response is always a `CartResponse`.
+   *
+   * @param path - Cart API path.
+   * @param method - HTTP method.
+   * @param body - JSON body, if any.
+   * @returns The cart from the response.
+   */
+  async function cartRequest(
+    path: string,
+    method: string,
+    body?: unknown,
+  ): Promise<Cart> {
+    // Without allow404 a null is impossible; `!` tells TypeScript so.
+    return (await request<CartResponse>(path, {method, body}))!.cart;
+  }
+
+  /**
+   * Builds a cart URL with each id URL-encoded.
+   *
+   * @param cartId - The cart's id.
+   * @param rest - Extra path, e.g. `/lines`.
+   */
+  const cartPath = (cartId: string, rest = '') =>
+    `/api/carts/${encodeURIComponent(cartId)}${rest}`;
+
   return {
     async getProducts({limit} = {}) {
       const query = limit !== undefined ? `?limit=${limit}` : '';
       // Without allow404 a null is impossible; `!` tells TypeScript so.
-      return (await get<ProductListResponse>(`/api/products${query}`))!;
+      return (await request<ProductListResponse>(`/api/products${query}`))!;
     },
 
     async getProduct(handle) {
-      const body = await get<ProductResponse>(
+      const body = await request<ProductResponse>(
         `/api/products/${encodeURIComponent(handle)}`,
         {allow404: true},
       );
@@ -156,16 +255,42 @@ export function createApiClient(
     },
 
     async getCollections() {
-      return (await get<CollectionListResponse>('/api/collections'))!
+      return (await request<CollectionListResponse>('/api/collections'))!
         .collections;
     },
 
     async getCollection(handle) {
-      const body = await get<CollectionResponse>(
+      const body = await request<CollectionResponse>(
         `/api/collections/${encodeURIComponent(handle)}`,
         {allow404: true},
       );
       return body?.collection ?? null;
+    },
+
+    async getCart(cartId) {
+      const body = await request<CartResponse>(cartPath(cartId), {
+        allow404: true,
+      });
+      return body?.cart ?? null;
+    },
+
+    createCart(lines) {
+      return cartRequest('/api/carts', 'POST', lines ? {lines} : {});
+    },
+
+    addCartLines(cartId, lines) {
+      return cartRequest(cartPath(cartId, '/lines'), 'POST', {lines});
+    },
+
+    updateCartLines(cartId, lines) {
+      return cartRequest(cartPath(cartId, '/lines'), 'PATCH', {lines});
+    },
+
+    removeCartLine(cartId, lineId) {
+      return cartRequest(
+        cartPath(cartId, `/lines/${encodeURIComponent(lineId)}`),
+        'DELETE',
+      );
     },
   };
 }
