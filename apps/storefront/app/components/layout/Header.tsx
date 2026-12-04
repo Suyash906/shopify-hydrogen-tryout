@@ -10,7 +10,7 @@ import {
   useOptimisticCart,
 } from '@shopify/hydrogen';
 import type {CartApiQueryFragment} from 'storefrontapi.generated';
-import {useAside} from '~/components/Aside';
+import {useAside} from '~/components/layout/Aside';
 import {STORE_NAME, type NavItem} from '~/lib/navigation';
 
 interface HeaderProps {

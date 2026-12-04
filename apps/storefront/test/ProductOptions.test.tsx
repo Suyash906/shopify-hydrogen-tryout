@@ -1,12 +1,12 @@
 /**
- * Unit tests for `app/components/ProductOptions.tsx`, rendered with Enzyme
+ * Unit tests for `app/components/product/ProductOptions.tsx`, rendered with Enzyme
  * `mount` inside a `MemoryRouter` (its option links need a router).
  */
 import {describe, expect, it} from '@jest/globals';
 import {mount} from 'enzyme';
 import {MemoryRouter} from 'react-router';
 import type {Product, ProductVariant} from '@hydrogen-tryout/types';
-import {ProductOptions} from '~/components/ProductOptions';
+import {ProductOptions} from '~/components/product/ProductOptions';
 import {makeProduct, makeVariant} from './fixtures';
 
 /**

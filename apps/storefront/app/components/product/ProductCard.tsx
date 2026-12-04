@@ -4,8 +4,8 @@
  */
 import {Link} from 'react-router';
 import type {Product} from '@hydrogen-tryout/types';
-import {Badge, BADGE_LABELS, badgeFor} from '~/components/Badge';
-import {Price} from '~/components/Price';
+import {Badge, BADGE_LABELS, badgeFor} from '~/components/product/Badge';
+import {Price} from '~/components/product/Price';
 
 /**
  * Renders one product in a grid. Shows "From $X" when variants have

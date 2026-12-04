@@ -1,5 +1,5 @@
 /**
- * Unit tests for `app/components/ProductCard.tsx`, rendered with Enzyme `mount`.
+ * Unit tests for `app/components/product/ProductCard.tsx`, rendered with Enzyme `mount`.
  *
  * `ProductCard` renders a React Router `<Link>`, which only works inside a
  * router. In the real app the framework provides one; in tests we wrap the card
@@ -10,7 +10,7 @@ import {describe, expect, it} from '@jest/globals';
 import {mount} from 'enzyme';
 import {MemoryRouter} from 'react-router';
 import type {Product} from '@hydrogen-tryout/types';
-import {ProductCard} from '~/components/ProductCard';
+import {ProductCard} from '~/components/product/ProductCard';
 import {makeProduct, makeVariant, usd} from './fixtures';
 
 /**

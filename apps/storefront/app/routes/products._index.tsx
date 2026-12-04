@@ -4,8 +4,8 @@
 import {useLoaderData} from 'react-router';
 import type {Route} from './+types/products._index';
 import {createApiClient} from '~/lib/api.server';
-import {ProductCard} from '~/components/ProductCard';
-import {RouteError} from '~/components/RouteError';
+import {ProductCard} from '~/components/product/ProductCard';
+import {RouteError} from '~/components/common/RouteError';
 
 /** Cards in the first rows load eagerly; the rest load as you scroll. */
 const EAGER_IMAGE_COUNT = 4;

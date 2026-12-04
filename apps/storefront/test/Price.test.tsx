@@ -1,5 +1,5 @@
 /**
- * Unit tests for `app/components/Price.tsx`: the `formatMoney` helper, and the
+ * Unit tests for `app/components/product/Price.tsx`: the `formatMoney` helper, and the
  * `<Price>` component rendered with Enzyme.
  *
  * Enzyme has two main render modes used here:
@@ -9,7 +9,7 @@
  */
 import {describe, expect, it} from '@jest/globals';
 import {mount, shallow} from 'enzyme';
-import {formatMoney, Price} from '~/components/Price';
+import {formatMoney, Price} from '~/components/product/Price';
 import {usd} from './fixtures';
 
 describe('formatMoney', () => {

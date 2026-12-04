@@ -5,8 +5,8 @@
 import {useLoaderData} from 'react-router';
 import type {Route} from './+types/collections.$handle';
 import {createApiClient} from '~/lib/api.server';
-import {ProductCard} from '~/components/ProductCard';
-import {RouteError} from '~/components/RouteError';
+import {ProductCard} from '~/components/product/ProductCard';
+import {RouteError} from '~/components/common/RouteError';
 
 export const meta: Route.MetaFunction = ({data}) => {
   return [{title: `Hydrogen | ${data?.collection.title ?? 'Collection'}`}];

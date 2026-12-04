@@ -1,10 +1,10 @@
 /**
- * Unit tests for `app/components/Badge.tsx`: the `badgeFor` decision logic
+ * Unit tests for `app/components/product/Badge.tsx`: the `badgeFor` decision logic
  * (plain Jest) and the `<Badge>` markup (Enzyme `shallow`).
  */
 import {describe, expect, it} from '@jest/globals';
 import {shallow} from 'enzyme';
-import {Badge, badgeFor} from '~/components/Badge';
+import {Badge, badgeFor} from '~/components/product/Badge';
 import {makeProduct, makeVariant, usd} from './fixtures';
 
 describe('badgeFor', () => {

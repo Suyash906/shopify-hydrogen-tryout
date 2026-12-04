@@ -29,7 +29,7 @@ img {
 
 /*
 * --------------------------------------------------
-* components/Aside
+* components/layout/Aside
 * --------------------------------------------------
 */
 @media (max-width: 45em) {
@@ -176,7 +176,7 @@ button.reset:hover:not(:has(> *)) {
 
 /*
 * --------------------------------------------------
-* components/Header
+* components/layout/Header
 * --------------------------------------------------
 */
 .header {
@@ -229,7 +229,7 @@ button.reset:hover:not(:has(> *)) {
 
 /*
 * --------------------------------------------------
-* components/Footer
+* components/layout/Footer
 * --------------------------------------------------
 */
 .footer {
@@ -252,7 +252,7 @@ button.reset:hover:not(:has(> *)) {
 
 /*
 * --------------------------------------------------
-* components/Cart
+* components/cart
 * --------------------------------------------------
 */
 .cart-main {
@@ -314,7 +314,7 @@ button.reset:hover:not(:has(> *)) {
 }
 /*
 * --------------------------------------------------
-* components/Search
+* components/search
 * --------------------------------------------------
 */
 .predictive-search {
@@ -605,7 +605,7 @@ button.reset:hover:not(:has(> *)) {
 * --------------------------------------------------
 */
 
-/* components/Badge */
+/* components/product/Badge */
 .badge {
   display: inline-block;
   padding: 0.15rem 0.5rem;
@@ -625,7 +625,7 @@ button.reset:hover:not(:has(> *)) {
   background: var(--color-sold-out);
 }
 
-/* components/ProductCard: badge sits on top of the image */
+/* components/product/ProductCard: badge sits on top of the image */
 .product-item-media {
   position: relative;
 }
@@ -667,7 +667,7 @@ button.reset:hover:not(:has(> *)) {
   font-size: 1.25rem;
 }
 
-/* components/ProductGallery */
+/* components/product/ProductGallery */
 .product-gallery-thumbs {
   display: flex;
   gap: 0.5rem;
@@ -695,7 +695,7 @@ button.reset:hover:not(:has(> *)) {
   object-fit: cover;
 }
 
-/* components/ProductOptions */
+/* components/product/ProductOptions */
 .product-options {
   border: 0;
   margin: 0 0 1.25rem;
@@ -767,7 +767,7 @@ button.reset:hover:not(:has(> *)) {
   color: var(--color-muted);
 }
 
-/* components/RouteError */
+/* components/common/RouteError */
 .route-error {
   max-width: 40rem;
   margin: 3rem auto;

@@ -9,15 +9,16 @@ Node.js + Express mock API. See [PLAN.md](PLAN.md) for the full plan and milesto
 Status: milestones 1–6 are done (workspace, Hydrogen scaffold, shared types, mock API,
 storefront wired to the API, UI). Home, `/products`, `/products/:handle`, `/collections*` and
 the header navigation read from the mock API; cart, search, blogs, policies, account and
-footer still use the template's mock.shop data. Next: milestone 7 (dev scripts).
+footer still use the template's mock.shop data. Milestone 7 (dev scripts) is done too. Next: the cart (milestone 9).
 
 Notes:
 
 - `apps/storefront` is Shopify's Hydrogen skeleton template. It keeps its own ESLint config
   and Prettier config (`@shopify/prettier-config`); the root ESLint config ignores it.
-- Run the storefront dev server from inside `apps/storefront` (`npx shopify hydrogen dev`).
-  `npm run dev -w storefront` from the root fails: the Shopify CLI treats the folder npm
-  was started from as the project, and reports "outside of a Hydrogen project". To fix in milestone 7.
+- The storefront's Shopify CLI scripts (`dev`, `build`, `preview`, `codegen`) start with
+  `INIT_CWD="$PWD"`. The CLI resolves the project from `INIT_CWD`, which npm sets to the
+  folder you ran npm from (the repo root for `-w storefront`). Without it the CLI says
+  "outside of a Hydrogen project". The prefix is POSIX-shell syntax (macOS/Linux/WSL).
 - Storefront tests use Enzyme with the community React 18 adapter
   (`@cfaester/enzyme-adapter-react-18`). Keep `cheerio` pinned to `1.0.0-rc.12`: newer
   cheerio breaks Enzyme 3.11. Import `describe`/`it`/`expect` from `@jest/globals`.
@@ -33,13 +34,20 @@ Notes:
 ## Layout (npm workspaces)
 
 - `apps/storefront`: Hydrogen app (React Router v7, Vite, Tailwind)
+  - Components live in feature folders under `app/components/`: `layout/` (Header, Footer,
+    PageLayout, Aside), `product/`, `cart/`, `search/`, `common/` (RouteError,
+    PaginatedResourceSection). Put a new component in the folder of the feature it serves.
+  - No barrel `index.ts` files: import directly (`~/components/product/ProductCard`). Use the
+    `~/components/...` alias across folders, `./X` only within a folder.
+  - Tests stay flat in `apps/storefront/test/`.
 - `apps/api`: Express + TypeScript mock API on port 4000, serving typed fixtures from `src/data/` (TypeScript, checked against the shared types)
 - `packages/types`: shared TS types (`Product`, `Collection`, `Money`, `Image`)
 
 ## Commands (once scaffolded)
 
 - `npm install`: install all workspaces
-- `npm run dev`: run the storefront (:3000) and the API (:4000) together
+- `npm run dev`: run the API (:4000) and the storefront (:3000) together via `concurrently`;
+  `npm run dev:api` / `npm run dev:web` run one. Pass a port with `npm run dev:web -- --port 3100`.
 - `npm test`: Vitest in `apps/api`, Jest + Enzyme in `apps/storefront` (`npm test -w <workspace>` for one)
 - `npm run typecheck`: `tsc --noEmit` across workspaces
 - `npm run lint`: ESLint + Prettier

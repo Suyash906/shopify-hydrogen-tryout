@@ -8,11 +8,11 @@ import {Link, useLoaderData} from 'react-router';
 import type {Route} from './+types/products.$handle';
 import {createApiClient} from '~/lib/api.server';
 import {selectVariant} from '~/lib/product-options';
-import {Badge, BADGE_LABELS, badgeFor} from '~/components/Badge';
-import {Price} from '~/components/Price';
-import {ProductGallery} from '~/components/ProductGallery';
-import {ProductOptions} from '~/components/ProductOptions';
-import {RouteError} from '~/components/RouteError';
+import {Badge, BADGE_LABELS, badgeFor} from '~/components/product/Badge';
+import {Price} from '~/components/product/Price';
+import {ProductGallery} from '~/components/product/ProductGallery';
+import {ProductOptions} from '~/components/product/ProductOptions';
+import {RouteError} from '~/components/common/RouteError';
 
 export const meta: Route.MetaFunction = ({data}) => {
   return [

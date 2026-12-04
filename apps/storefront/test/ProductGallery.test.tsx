@@ -1,11 +1,11 @@
 /**
- * Unit tests for `app/components/ProductGallery.tsx`, rendered with Enzyme
+ * Unit tests for `app/components/product/ProductGallery.tsx`, rendered with Enzyme
  * `mount` so clicks update the component's state.
  */
 import {describe, expect, it} from '@jest/globals';
 import {mount} from 'enzyme';
 import type {Image} from '@hydrogen-tryout/types';
-import {ProductGallery} from '~/components/ProductGallery';
+import {ProductGallery} from '~/components/product/ProductGallery';
 
 /**
  * Builds a test image.

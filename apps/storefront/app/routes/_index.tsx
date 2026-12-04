@@ -7,8 +7,8 @@ import {Await, Link, useLoaderData} from 'react-router';
 import type {Collection, Product} from '@hydrogen-tryout/types';
 import type {Route} from './+types/_index';
 import {createApiClient} from '~/lib/api.server';
-import {ProductCard} from '~/components/ProductCard';
-import {RouteError} from '~/components/RouteError';
+import {ProductCard} from '~/components/product/ProductCard';
+import {RouteError} from '~/components/common/RouteError';
 
 /** How many products to show in the "Featured products" grid. */
 const FEATURED_PRODUCT_COUNT = 4;

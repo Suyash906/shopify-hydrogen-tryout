@@ -5,7 +5,7 @@ import {Link, useLoaderData} from 'react-router';
 import type {Collection} from '@hydrogen-tryout/types';
 import type {Route} from './+types/collections._index';
 import {createApiClient} from '~/lib/api.server';
-import {RouteError} from '~/components/RouteError';
+import {RouteError} from '~/components/common/RouteError';
 
 export const meta: Route.MetaFunction = () => {
   return [{title: 'Hydrogen | Collections'}];

@@ -16,8 +16,8 @@ import {FOOTER_QUERY, HEADER_QUERY} from '~/lib/fragments';
 import resetStyles from '~/styles/reset.css?url';
 import appStyles from '~/styles/app.css?url';
 import tailwindCss from './styles/tailwind.css?url';
-import {PageLayout} from './components/PageLayout';
-import {RouteError} from './components/RouteError';
+import {PageLayout} from '~/components/layout/PageLayout';
+import {RouteError} from '~/components/common/RouteError';
 import {createApiClient} from './lib/api.server';
 import {buildNavItems} from './lib/navigation';
 

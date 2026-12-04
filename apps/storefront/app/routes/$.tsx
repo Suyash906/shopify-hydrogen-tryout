@@ -3,7 +3,7 @@
  * shows the "Page not found" message inside the normal page layout.
  */
 import type {Route} from './+types/$';
-import {RouteError} from '~/components/RouteError';
+import {RouteError} from '~/components/common/RouteError';
 
 /**
  * Always throws a 404 so the response status is correct for browsers and crawlers.

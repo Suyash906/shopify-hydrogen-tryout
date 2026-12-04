@@ -1,5 +1,5 @@
 /**
- * Unit tests for `app/components/RouteError.tsx`: `describeError` (plain Jest)
+ * Unit tests for `app/components/common/RouteError.tsx`: `describeError` (plain Jest)
  * and the rendered message (Enzyme `mount` inside a `MemoryRouter`, because
  * the component renders a `<Link>`).
  *
@@ -9,7 +9,7 @@
 import {describe, expect, it} from '@jest/globals';
 import {mount} from 'enzyme';
 import {MemoryRouter} from 'react-router';
-import {RouteError, describeError} from '~/components/RouteError';
+import {RouteError, describeError} from '~/components/common/RouteError';
 
 /**
  * Builds the object React Router passes to an `ErrorBoundary` when a loader
