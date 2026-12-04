@@ -6,7 +6,7 @@ Guidance for Claude Code when working in this repository.
 
 A Shopify Hydrogen storefront (React + TypeScript) that reads product data from a
 Node.js + Express mock API. See [PLAN.md](PLAN.md) for the full plan and milestones.
-Status: milestones 1 (workspace) and 2 (Hydrogen scaffold, using mock.shop data) are done.
+Status: milestones 1 (workspace), 2 (Hydrogen scaffold, using mock.shop data) and 3 (shared types) are done.
 Follow the milestones in order.
 
 Notes:
