@@ -14,6 +14,9 @@ export default tseslint.config(
       '**/.react-router/**',
       '**/.mini-oxygen/**',
       '**/*.generated.d.ts',
+      // The Hydrogen app ships its own ESLint config and version; it is linted
+      // through its workspace `lint` script instead.
+      'apps/storefront/**',
     ],
   },
   js.configs.recommended,

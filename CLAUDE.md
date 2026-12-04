@@ -6,8 +6,15 @@ Guidance for Claude Code when working in this repository.
 
 A Shopify Hydrogen storefront (React + TypeScript) that reads product data from a
 Node.js + Express mock API. See [PLAN.md](PLAN.md) for the full plan and milestones.
-Status: milestone 1 (workspace setup) is done. The apps are not scaffolded yet. Follow the
-milestones in order.
+Status: milestones 1 (workspace) and 2 (Hydrogen scaffold, using mock.shop data) are done.
+Follow the milestones in order.
+
+Notes:
+
+- `apps/storefront` is Shopify's Hydrogen skeleton template. It keeps its own ESLint config
+  and Prettier config (`@shopify/prettier-config`); the root ESLint config ignores it.
+- Keep root `eslint` and `typescript` on the same major versions as the storefront (ESLint 9,
+  TS 5.9). Otherwise npm splits the packages across two node_modules and the storefront lint breaks.
 
 ## Layout (npm workspaces)
 
