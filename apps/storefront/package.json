@@ -5,12 +5,12 @@
   "version": "2026.4.10",
   "type": "module",
   "scripts": {
-    "build": "shopify hydrogen build --codegen",
-    "dev": "shopify hydrogen dev --codegen",
-    "preview": "shopify hydrogen preview --build",
+    "build": "INIT_CWD=\"$PWD\" shopify hydrogen build --codegen",
+    "dev": "INIT_CWD=\"$PWD\" shopify hydrogen dev --codegen",
+    "preview": "INIT_CWD=\"$PWD\" shopify hydrogen preview --build",
     "lint": "eslint --no-error-on-unmatched-pattern .",
     "typecheck": "react-router typegen && tsc --noEmit",
-    "codegen": "shopify hydrogen codegen && react-router typegen",
+    "codegen": "INIT_CWD=\"$PWD\" shopify hydrogen codegen && react-router typegen",
     "test": "jest"
   },
   "prettier": "@shopify/prettier-config",

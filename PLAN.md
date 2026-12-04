@@ -81,7 +81,7 @@ Hydrogen loaders run on the server, so the browser never calls the Node API dire
    env; loaders for home, product list and product detail call it.
 6. **UI** (done): Header/Layout, ProductCard grid, product detail page with variant selector,
    404 and error boundaries.
-7. **Dev scripts**: root `npm run dev` starts both apps with `concurrently`.
+7. **Dev scripts** (done): root `npm run dev` starts both apps with `concurrently`.
 8. **Tests**: Vitest + supertest for the API (done). Jest + Enzyme for the storefront in `apps/storefront/test/` (done for `lib/api.server.ts`, `lib/product-options.ts`, `Price`, `ProductCard`); extend as UI grows.
 9. **(Later)** Cart in local state or a cookie, then switch to the real Storefront API
    (storefront client + GraphQL) by replacing `lib/api.server.ts`, and deploy to Oxygen.
