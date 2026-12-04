@@ -4,6 +4,8 @@
     "app/**/*.ts",
     "app/**/*.tsx",
     "app/**/*.d.ts",
+    "test/**/*.ts",
+    "test/**/*.tsx",
     "*.ts",
     "*.tsx",
     "*.d.ts",
