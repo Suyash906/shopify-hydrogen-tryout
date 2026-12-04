@@ -6,13 +6,21 @@ Guidance for Claude Code when working in this repository.
 
 A Shopify Hydrogen storefront (React + TypeScript) that reads product data from a
 Node.js + Express mock API. See [PLAN.md](PLAN.md) for the full plan and milestones.
-Status: milestones 1 (workspace), 2 (Hydrogen scaffold, using mock.shop data), 3 (shared types) and 4 (mock API) are done.
+Status: milestones 1–5 are done (workspace, Hydrogen scaffold, shared types, mock API, storefront wired to the API). Home, `/products`, `/products/:handle` and `/collections*` read from the mock API; cart, search, blogs, policies and account still use the template's mock.shop data.
 Follow the milestones in order.
 
 Notes:
 
 - `apps/storefront` is Shopify's Hydrogen skeleton template. It keeps its own ESLint config
   and Prettier config (`@shopify/prettier-config`); the root ESLint config ignores it.
+- Run the storefront dev server from inside `apps/storefront` (`npx shopify hydrogen dev`).
+  `npm run dev -w storefront` from the root fails: the Shopify CLI treats the folder npm
+  was started from as the project, and reports "outside of a Hydrogen project". To fix in milestone 7.
+- Storefront tests use Enzyme with the community React 18 adapter
+  (`@cfaester/enzyme-adapter-react-18`). Keep `cheerio` pinned to `1.0.0-rc.12`: newer
+  cheerio breaks Enzyme 3.11. Import `describe`/`it`/`expect` from `@jest/globals`.
+- Images come from picsum.photos. They are allowed by `imgSrc` in the CSP in
+  `apps/storefront/app/entry.server.tsx`; add any new image host there.
 - Keep root `eslint` and `typescript` on the same major versions as the storefront (ESLint 9,
   TS 5.9). Otherwise npm splits the packages across two node_modules and the storefront lint breaks.
 
@@ -26,7 +34,7 @@ Notes:
 
 - `npm install`: install all workspaces
 - `npm run dev`: run the storefront (:3000) and the API (:4000) together
-- `npm test`: Vitest
+- `npm test`: Vitest in `apps/api`, Jest + Enzyme in `apps/storefront` (`npm test -w <workspace>` for one)
 - `npm run typecheck`: `tsc --noEmit` across workspaces
 - `npm run lint`: ESLint + Prettier
 
@@ -36,7 +44,7 @@ Notes:
   Don't duplicate them in either app.
 - Mock data mirrors Shopify Storefront API field names (`handle`, `featuredImage`,
   `priceRange.minVariantPrice`, `variants`), so the later switch to real Shopify stays small.
-- The storefront only reaches the API through `apps/storefront/app/lib/api.ts`, called
+- The storefront only reaches the API through `apps/storefront/app/lib/api.server.ts`, called
   from route `loader`s (server side). Components never fetch directly.
 - The API base URL comes from the `MOCK_API_URL` env var. Never hardcode it.
 - Each route handles not-found (throw a 404 `Response`) and has an error boundary.

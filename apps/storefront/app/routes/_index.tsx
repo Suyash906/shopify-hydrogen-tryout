@@ -1,81 +1,91 @@
-import {Await, useLoaderData, Link} from 'react-router';
-import type {Route} from './+types/_index';
+/**
+ * Route: home page (`/`). Shows the featured collection and a few products,
+ * both loaded from the Node mock API.
+ */
 import {Suspense} from 'react';
-import {Image} from '@shopify/hydrogen';
-import type {
-  FeaturedCollectionFragment,
-  RecommendedProductsQuery,
-} from 'storefrontapi.generated';
-import {ProductItem} from '~/components/ProductItem';
-import {MockShopNotice} from '~/components/MockShopNotice';
+import {Await, Link, useLoaderData} from 'react-router';
+import type {Collection, Product} from '@hydrogen-tryout/types';
+import type {Route} from './+types/_index';
+import {createApiClient} from '~/lib/api.server';
+import {ProductCard} from '~/components/ProductCard';
+
+/** How many products to show in the "Featured products" grid. */
+const FEATURED_PRODUCT_COUNT = 4;
 
 export const meta: Route.MetaFunction = () => {
   return [{title: 'Hydrogen | Home'}];
 };
 
+/**
+ * Loads the home page data on the server.
+ *
+ * Data is split in two. "Critical" data is awaited before the page renders;
+ * "deferred" data is returned as a still-pending Promise, which React Router
+ * streams to the browser once it resolves. That keeps the first byte fast.
+ *
+ * @param args - React Router loader arguments; `context.env` holds `MOCK_API_URL`.
+ * @returns The featured collection (critical) and a Promise of products (deferred).
+ */
 export async function loader(args: Route.LoaderArgs) {
-  // Start fetching non-critical data without blocking time to first byte
-  const deferredData = loadDeferredData(args);
+  const api = createApiClient(args.context.env.MOCK_API_URL);
 
-  // Await the critical data required to render initial state of the page
-  const criticalData = await loadCriticalData(args);
+  // Start the deferred request first so both requests run in parallel.
+  const featuredProducts = loadDeferredData(api);
+  const criticalData = await loadCriticalData(api);
 
-  return {...deferredData, ...criticalData};
+  return {...criticalData, featuredProducts};
 }
 
 /**
- * Load data necessary for rendering content above the fold. This is the critical data
- * needed to render the page. If it's unavailable, the whole page should 400 or 500 error.
+ * Loads the data needed above the fold. If this fails, the page shows the
+ * error boundary instead of rendering half-empty.
+ *
+ * @param api - The mock API client.
+ * @returns The first collection, used as the hero banner (or `null` if there are none).
  */
-async function loadCriticalData({context}: Route.LoaderArgs) {
-  const [{collections}] = await Promise.all([
-    context.storefront.query(FEATURED_COLLECTION_QUERY),
-    // Add other queries here, so that they are loaded in parallel
-  ]);
-
-  return {
-    isShopLinked: Boolean(context.env.PUBLIC_STORE_DOMAIN),
-    featuredCollection: collections.nodes[0],
-  };
+async function loadCriticalData(api: ReturnType<typeof createApiClient>) {
+  const collections = await api.getCollections();
+  return {featuredCollection: collections[0] ?? null};
 }
 
 /**
- * Load data for rendering content below the fold. This data is deferred and will be
- * fetched after the initial page load. If it's unavailable, the page should still 200.
- * Make sure to not throw any errors here, as it will cause the page to 500.
+ * Loads the data shown below the fold. Errors are logged and swallowed, so a
+ * failure only hides this section instead of breaking the whole page.
+ *
+ * @param api - The mock API client.
+ * @returns A Promise of products, or of `null` if the request failed.
  */
-function loadDeferredData({context}: Route.LoaderArgs) {
-  const recommendedProducts = context.storefront
-    .query(RECOMMENDED_PRODUCTS_QUERY)
-    .catch((error: Error) => {
-      // Log query errors, but don't throw them so the page can still render
+function loadDeferredData(
+  api: ReturnType<typeof createApiClient>,
+): Promise<Product[] | null> {
+  return api
+    .getProducts({limit: FEATURED_PRODUCT_COUNT})
+    .then((response) => response.products)
+    .catch((error: unknown) => {
       console.error(error);
       return null;
     });
-
-  return {
-    recommendedProducts,
-  };
 }
 
+/** The home page component. Reads its data from the loader above. */
 export default function Homepage() {
   const data = useLoaderData<typeof loader>();
   return (
     <div className="home">
-      {data.isShopLinked ? null : <MockShopNotice />}
       <FeaturedCollection collection={data.featuredCollection} />
-      <RecommendedProducts products={data.recommendedProducts} />
+      <FeaturedProducts products={data.featuredProducts} />
     </div>
   );
 }
 
-function FeaturedCollection({
-  collection,
-}: {
-  collection: FeaturedCollectionFragment;
-}) {
+/**
+ * Hero banner linking to a collection.
+ *
+ * @param props.collection - The collection to feature; renders nothing when `null`.
+ */
+function FeaturedCollection({collection}: {collection: Collection | null}) {
   if (!collection) return null;
-  const image = collection?.image;
+  const image = collection.image;
   return (
     <Link
       className="featured-collection"
@@ -83,10 +93,11 @@ function FeaturedCollection({
     >
       {image && (
         <div className="featured-collection-image">
-          <Image
-            data={image}
-            sizes="100vw"
-            alt={image.altText || collection.title}
+          <img
+            src={image.url}
+            alt={image.altText ?? collection.title}
+            width={image.width}
+            height={image.height}
           />
         </div>
       )}
@@ -95,83 +106,37 @@ function FeaturedCollection({
   );
 }
 
-function RecommendedProducts({
-  products,
-}: {
-  products: Promise<RecommendedProductsQuery | null>;
-}) {
+/**
+ * Grid of products that streams in after the rest of the page.
+ *
+ * @param props.products - Pending products from the loader. `<Suspense>` shows
+ *   the fallback until it resolves, then `<Await>` renders the result.
+ */
+function FeaturedProducts({products}: {products: Promise<Product[] | null>}) {
   return (
     <section
       className="recommended-products"
-      aria-labelledby="recommended-products"
+      aria-labelledby="featured-products"
     >
-      <h2 id="recommended-products">Recommended Products</h2>
+      <h2 id="featured-products">Featured Products</h2>
       <Suspense fallback={<div>Loading...</div>}>
         <Await resolve={products}>
-          {(response) => (
-            <div className="recommended-products-grid">
-              {response
-                ? response.products.nodes.map((product) => (
-                    <ProductItem key={product.id} product={product} />
-                  ))
-                : null}
-            </div>
-          )}
+          {(resolved) =>
+            resolved ? (
+              <div className="recommended-products-grid">
+                {resolved.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+            ) : (
+              <p>Products are unavailable right now.</p>
+            )
+          }
         </Await>
       </Suspense>
-      <br />
+      <p>
+        <Link to="/products">View all products →</Link>
+      </p>
     </section>
   );
 }
-
-const FEATURED_COLLECTION_QUERY = `#graphql
-  fragment FeaturedCollection on Collection {
-    id
-    title
-    image {
-      id
-      url
-      altText
-      width
-      height
-    }
-    handle
-  }
-  query FeaturedCollection($country: CountryCode, $language: LanguageCode)
-    @inContext(country: $country, language: $language) {
-    collections(first: 1, sortKey: UPDATED_AT, reverse: true) {
-      nodes {
-        ...FeaturedCollection
-      }
-    }
-  }
-` as const;
-
-const RECOMMENDED_PRODUCTS_QUERY = `#graphql
-  fragment RecommendedProduct on Product {
-    id
-    title
-    handle
-    priceRange {
-      minVariantPrice {
-        amount
-        currencyCode
-      }
-    }
-    featuredImage {
-      id
-      url
-      altText
-      width
-      height
-    }
-  }
-  query RecommendedProducts ($country: CountryCode, $language: LanguageCode)
-    @inContext(country: $country, language: $language) {
-    products(first: 4, sortKey: UPDATED_AT, reverse: true) {
-      nodes {
-        ...RecommendedProduct
-      }
-    }
-  }
-` as const;

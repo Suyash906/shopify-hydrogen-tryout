@@ -30,7 +30,7 @@ shopify-hydrogen-tryout/
 │   │   │   │   ├── products.$handle.tsx    # Product detail
 │   │   │   │   └── cart.tsx                # Simple cart (later)
 │   │   │   ├── components/                 # ProductCard, Header, Layout
-│   │   │   └── lib/api.ts                  # fetch wrapper for the mock API
+│   │   │   └── lib/api.server.ts                  # fetch wrapper for the mock API
 │   │   └── .env                            # MOCK_API_URL=http://localhost:4000
 │   └── api/                 # Node mock API
 │       ├── src/
@@ -62,7 +62,7 @@ later switch to real Shopify data small. Use placeholder image URLs (e.g. https:
 ## How the pieces connect
 
 ```
-Browser → Hydrogen route loader (server side) → lib/api.ts
+Browser → Hydrogen route loader (server side) → lib/api.server.ts
         → fetch(MOCK_API_URL + /api/...) → Express mock API → data/*.ts
 ```
 
@@ -77,14 +77,14 @@ Hydrogen loaders run on the server, so the browser never calls the Node API dire
 3. **Shared types**: define `Product`, `Collection`, `Money`, `Image` in `packages/types`.
 4. **Mock API**: Express + TS app in `apps/api`, typed TS fixtures (about 8 products and
    2 collections), the endpoints above, CORS on, port 4000.
-5. **Wire the storefront to the mock API**: `lib/api.ts` reads `MOCK_API_URL` from the
+5. **Wire the storefront to the mock API**: `lib/api.server.ts` (the `.server` suffix keeps it out of the browser bundle) reads `MOCK_API_URL` from the
    env; loaders for home, product list and product detail call it.
 6. **UI**: Header/Layout, ProductCard grid, product detail page with variant selector,
    404 and error boundaries.
 7. **Dev scripts**: root `npm run dev` starts both apps with `concurrently`.
-8. **Tests**: Vitest for the API routes (supertest) and for `lib/api.ts`.
+8. **Tests**: Vitest + supertest for the API (done). Jest + Enzyme for the storefront in `apps/storefront/test/` (done for `lib/api.server.ts`, `lib/product-options.ts`, `Price`, `ProductCard`); extend as UI grows.
 9. **(Later)** Cart in local state or a cookie, then switch to the real Storefront API
-   (storefront client + GraphQL) by replacing `lib/api.ts`, and deploy to Oxygen.
+   (storefront client + GraphQL) by replacing `lib/api.server.ts`, and deploy to Oxygen.
 
 ## Running locally (after setup)
 

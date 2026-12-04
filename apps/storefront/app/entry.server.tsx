@@ -19,6 +19,16 @@ export default async function handleRequest(
       checkoutDomain: context.env.PUBLIC_CHECKOUT_DOMAIN,
       storeDomain: context.env.PUBLIC_STORE_DOMAIN,
     },
+    // Allow images from Shopify's CDN plus the placeholder images used by the
+    // Node mock API (picsum.photos redirects to fastly.picsum.photos). Without
+    // this, images fall back to `default-src` and the browser blocks them.
+    imgSrc: [
+      "'self'",
+      'data:',
+      'https://cdn.shopify.com',
+      'https://picsum.photos',
+      'https://fastly.picsum.photos',
+    ],
   });
 
   const body = await renderToReadableStream(
