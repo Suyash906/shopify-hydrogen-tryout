@@ -1,0 +1,9 @@
+{
+  // Types-only package: no build step. Both apps import the .ts source directly
+  // (Vite in the storefront, tsx in the API), so we only need to type-check here.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts"]
+}
