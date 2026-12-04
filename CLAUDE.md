@@ -3,16 +3,20 @@
 Guidance for Claude Code when working in this repository.
 
 ## Project
+
 A Shopify Hydrogen storefront (React + TypeScript) that reads product data from a
 Node.js + Express mock API. See [PLAN.md](PLAN.md) for the full plan and milestones.
-Status: planning only. Nothing is scaffolded yet. Follow the milestones in order.
+Status: milestone 1 (workspace setup) is done. The apps are not scaffolded yet. Follow the
+milestones in order.
 
 ## Layout (npm workspaces)
+
 - `apps/storefront`: Hydrogen app (React Router v7, Vite, Tailwind)
 - `apps/api`: Express + TypeScript mock API on port 4000, serving JSON fixtures from `src/data/`
 - `packages/types`: shared TS types (`Product`, `Collection`, `Money`, `Image`)
 
 ## Commands (once scaffolded)
+
 - `npm install`: install all workspaces
 - `npm run dev`: run the storefront (:3000) and the API (:4000) together
 - `npm test`: Vitest
@@ -20,6 +24,7 @@ Status: planning only. Nothing is scaffolded yet. Follow the milestones in order
 - `npm run lint`: ESLint + Prettier
 
 ## Conventions
+
 - TypeScript strict mode everywhere; no `any`. Shared shapes go in `packages/types`.
   Don't duplicate them in either app.
 - Mock data mirrors Shopify Storefront API field names (`handle`, `featuredImage`,
@@ -31,8 +36,10 @@ Status: planning only. Nothing is scaffolded yet. Follow the milestones in order
 - Keep it simple. This is a learning project, so prefer clarity over abstraction.
 
 ## Comments and docstrings
+
 This is a learning project, so the code should explain itself to a reader new to
 Hydrogen and Express.
+
 - Every exported function, method, class, React component, route `loader`/`action` and
   Express route handler gets a TSDoc (`/** ... */`) block. Say what it does and why,
   and give each param (`@param`) and the return value (`@returns`). Add `@throws` when
@@ -44,6 +51,7 @@ Hydrogen and Express.
   (loaders, server vs. client, `useLoaderData`). Don't restate code that is already clear.
 
 Example:
+
 ```ts
 /**
  * Fetches a single product by its URL handle from the mock API.
@@ -57,6 +65,7 @@ export async function getProduct(handle: string): Promise<Product | null> { ... 
 ```
 
 ## Workflow
+
 - Node 22. Use npm, not yarn or pnpm.
 - Run `npm run typecheck` and `npm test` before saying work is done.
 - Commit only when asked.

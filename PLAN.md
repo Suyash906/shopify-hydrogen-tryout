@@ -1,13 +1,15 @@
 # Shopify Hydrogen Tryout: Plan
 
 ## Goal
+
 A simple storefront built with Shopify Hydrogen (React + TypeScript) that reads its
 product data from a small Node.js + TypeScript API. That API returns mocked JSON for
 now. Later it can proxy the real Shopify Storefront API.
 
 ## Tech stack
+
 | Layer        | Choice                                                            |
-|--------------|-------------------------------------------------------------------|
+| ------------ | ----------------------------------------------------------------- |
 | Storefront   | Shopify Hydrogen (React Router v7 based), React, TypeScript, Vite |
 | Styling      | Tailwind CSS (comes with the Hydrogen template)                   |
 | Mock API     | Node.js 22 + Express + TypeScript (run with `tsx` in dev)         |
@@ -16,6 +18,7 @@ now. Later it can proxy the real Shopify Storefront API.
 | Tooling      | ESLint, Prettier, Vitest                                          |
 
 ## Folder structure
+
 ```
 shopify-hydrogen-tryout/
 ├── apps/
@@ -42,8 +45,9 @@ shopify-hydrogen-tryout/
 ```
 
 ## Mock API endpoints (Node)
+
 | Method | Path                     | Returns                      |
-|--------|--------------------------|------------------------------|
+| ------ | ------------------------ | ---------------------------- |
 | GET    | /api/health              | `{ status: "ok" }`           |
 | GET    | /api/products            | list of products (`?limit=`) |
 | GET    | /api/products/:handle    | one product, or 404          |
@@ -56,13 +60,16 @@ The response shapes loosely follow Shopify's Storefront API (`id`, `handle`, `ti
 later switch to real Shopify data small. Use placeholder image URLs (e.g. https://picsum.photos).
 
 ## How the pieces connect
+
 ```
 Browser → Hydrogen route loader (server side) → lib/api.ts
         → fetch(MOCK_API_URL + /api/...) → Express mock API → data/*.json
 ```
+
 Hydrogen loaders run on the server, so the browser never calls the Node API directly.
 
 ## Milestones
+
 1. **Workspace setup**: root `package.json` with npm workspaces, shared
    `tsconfig.base.json`, Prettier/ESLint.
 2. **Scaffold Hydrogen**: `npm create @shopify/hydrogen@latest` into `apps/storefront`
@@ -80,12 +87,14 @@ Hydrogen loaders run on the server, so the browser never calls the Node API dire
    (storefront client + GraphQL) by replacing `lib/api.ts`, and deploy to Oxygen.
 
 ## Running locally (after setup)
+
 ```bash
 npm install
 npm run dev   # storefront http://localhost:3000, API http://localhost:4000
 ```
 
 ## Verification
+
 - `curl localhost:4000/api/products` returns JSON
 - The home page lists the mock products
 - `/products/<handle>` renders details; an unknown handle shows the 404 page
